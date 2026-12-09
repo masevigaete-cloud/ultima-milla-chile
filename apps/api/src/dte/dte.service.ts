@@ -1,3 +1,4 @@
+import { dtePdf } from './pdf';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { formatRutSii } from '@um/shared';
 import { desc, eq, sql } from 'drizzle-orm';
@@ -59,6 +60,13 @@ export class DteService {
       if (!d) throw new NotFoundException();
       return d.xml;
     });
+  }
+
+  /** PDF imprimible con timbre PDF417 (para enviar al cliente o imprimir). */
+  async getPdf(tenantId: string, id: string) {
+    const xml = await this.getXml(tenantId, id);
+    const [cred] = await this.db.forTenant(tenantId, (tx) => tx.select().from(siiCredentials).limit(1));
+    return dtePdf(xml, { numero: cred?.numeroResolucion ?? 0, fecha: cred?.fechaResolucion ?? String(new Date().getFullYear()) });
   }
 
   /** Toma el siguiente folio de forma atómica (bloqueo de fila). */
