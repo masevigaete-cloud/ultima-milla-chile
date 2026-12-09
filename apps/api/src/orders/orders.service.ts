@@ -5,6 +5,7 @@ import { and, desc, eq, inArray, SQL } from 'drizzle-orm';
 import { AuthUser } from '../common/auth';
 import { Db, DbService } from '../db/db.service';
 import { orderEvents, orders } from '../db/schema';
+import { GeocodingService } from '../geo/geocoder';
 
 export function newTrackingCode(): string {
   // 10 caracteres sin ambigüedades (sin 0/O/1/I)
@@ -25,7 +26,7 @@ export interface StatusChange {
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly db: DbService) {}
+  constructor(private readonly db: DbService, private readonly geo: GeocodingService) {}
 
   /** Inserta pedidos (idempotente por tenant+source+externalRef). */
   async createMany(tenantId: string, inputs: CreateOrderInput[], byUserId?: string, tx?: Db) {
@@ -35,6 +36,8 @@ export class OrdersService {
         .values(inputs.map((i) => ({ ...i, tenantId, trackingCode: newTrackingCode() })))
         .onConflictDoNothing()
         .returning();
+      // Ubicación automática: la tienda solo escribe dirección y comuna
+      this.geo.enqueue(tenantId, rows.filter((r) => r.lat === null).map((r) => r.id));
       if (rows.length) {
         await t.insert(orderEvents).values(rows.map((o) => ({ tenantId, orderId: o.id, status: o.status, byUserId })));
       }

@@ -9,7 +9,7 @@ Estas decisiones se tomaron para avanzar. Cualquiera se puede cambiar.
 5. **Inventario multicanal**: fase 2.
 6. **App móvil única** con tres experiencias según el rol: chofer (ruta, navegación, entrega/fallo, GPS), tienda (envíos, crear envío, elegir transportista, compartir seguimiento) y empresa de transporte (operación del día, rutas, choferes en terreno). La planificación de rutas y la facturación se hacen en la web.
 7. **Prueba de entrega**: nombre y RUT de quien recibe + GPS. Foto y firma requieren almacenamiento de archivos (S3/R2), pendiente.
-8. **Geocodificación**: las rutas usan pedidos con coordenadas. Falta geocodificar direcciones automáticamente (Google Maps o similar, tiene costo).
+8. **Ubicación automática** (pedido de Matias): nadie escribe latitud/longitud. Sin clave se usa OpenStreetMap (gratis, ~1 dirección por segundo, menos preciso en direcciones nuevas); para producción conviene Google Maps (~US$5 por cada 1.000 direcciones, con crédito mensual gratis), activado con GOOGLE_MAPS_API_KEY.
 9. **Optimización de rutas**: algoritmo propio sin costo (barrido + vecino más cercano + 2-opt, distancia en línea recta). Se puede cambiar a un motor con distancias reales (OSRM/Google) más adelante.
 10. **Stack**: TypeScript en todo (NestJS, Next.js, Expo, PostgreSQL). Hosting no definido.
 11. **Precio que ve la tienda**: las tarifas generales del transportista (las sin tienda asignada) son públicas; si el transportista crea una tarifa para esa tienda, se usa esa. La plataforma aún no cobra comisión por envío (pendiente definir el modelo de ingresos).

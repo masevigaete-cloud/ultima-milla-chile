@@ -11,6 +11,7 @@ import { DteService } from './dte/dte.service';
 import { IntegrationsController } from './integrations/integrations.controller';
 import { MarketplaceController } from './marketplace/marketplace.controller';
 import { NotificationsController, NotificationsService } from './notifications/notifications';
+import { GeocodingService } from './geo/geocoder';
 import { OrdersController, TrackingController } from './orders/orders.controller';
 import { OrdersService } from './orders/orders.service';
 import { RoutingController } from './routing/routing.controller';
@@ -29,6 +30,6 @@ import { TenantsController } from './tenants/tenants.controller';
     AuthController, TenantsController, OrdersController, TrackingController, DriversController,
     RoutingController, BillingController, DteController, IntegrationsController, MarketplaceController, NotificationsController,
   ],
-  providers: [OrdersService, DteService, NotificationsService, { provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [OrdersService, DteService, NotificationsService, GeocodingService, { provide: APP_GUARD, useClass: AuthGuard }],
 })
 export class AppModule {}

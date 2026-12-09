@@ -7,8 +7,8 @@ import { EnviarConTransportista } from './EnviarConTransportista';
 /** Genera la plantilla en el navegador (con BOM para que Excel lea bien tildes y ñ). */
 function descargarPlantilla() {
   const csv =
-    'Referencia;Nombre;Telefono;Correo;Direccion;Comuna;Region;Bultos;Peso;Monto cobrar;Notas;Lat;Lng\n' +
-    'PED-001;Juan Pérez;+56912345678;juan@correo.cl;Av. Providencia 1234 depto 501;Providencia;Metropolitana;1;2.5;0;Dejar en conserjería;-33.4263;-70.6116\n';
+    'Referencia;Nombre;Telefono;Correo;Direccion;Comuna;Region;Bultos;Peso;Monto cobrar;Notas\n' +
+    'PED-001;Juan Pérez;+56912345678;juan@correo.cl;Av. Providencia 1234 depto 501;Providencia;Metropolitana;1;2.5;0;Dejar en conserjería\n';
   const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
@@ -52,8 +52,6 @@ export default function Pedidos() {
           <label>Comuna<input name="comuna" required /></label>
           <label>Bultos<input name="packages" type="number" min={1} defaultValue={1} /></label>
           <label>Monto a cobrar<input name="codAmount" type="number" min={0} defaultValue={0} /></label>
-          <label>Lat<input name="lat" type="number" step="any" /></label>
-          <label>Lng<input name="lng" type="number" step="any" /></label>
           <button>Crear</button>
         </form>
         <h3>Carga masiva (CSV)</h3>
