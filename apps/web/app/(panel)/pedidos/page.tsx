@@ -4,6 +4,21 @@ import { api, clp, getSession, STATUS_LABEL } from '@/lib/api';
 import { formToObject, useApi, useMe } from '@/lib/hooks';
 import { EnviarConTransportista } from './EnviarConTransportista';
 
+/** Genera la plantilla en el navegador (con BOM para que Excel lea bien tildes y ñ). */
+function descargarPlantilla() {
+  const csv =
+    'Referencia;Nombre;Telefono;Correo;Direccion;Comuna;Region;Bultos;Peso;Monto cobrar;Notas;Lat;Lng\n' +
+    'PED-001;Juan Pérez;+56912345678;juan@correo.cl;Av. Providencia 1234 depto 501;Providencia;Metropolitana;1;2.5;0;Dejar en conserjería;-33.4263;-70.6116\n';
+  const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'plantilla-pedidos.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export default function Pedidos() {
   const [status, setStatus] = useState('');
   const { data, reload } = useApi<any[]>(`/orders${status ? `?status=${status}` : ''}`);
@@ -55,7 +70,7 @@ export default function Pedidos() {
           {!isStore && !isStoreAccount && <select name="shipperId"><option value="">Tienda…</option>{shippers?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
           <input type="file" name="file" accept=".csv" required />
           <button>Importar</button>
-          <a href="/plantilla-pedidos.csv">Descargar plantilla</a>
+          <button type="button" className="secondary" onClick={descargarPlantilla}>Descargar plantilla</button>
         </form>
         {msg && <p>{msg}</p>}
       </div>

@@ -37,7 +37,7 @@ const NUMERIC = new Set(['packages', 'weightKg', 'codAmount', 'lat', 'lng']);
 const norm = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '_');
 
 export function csvToOrders(text: string): { valid: CreateOrderInput[]; errors: { row: number; error: string }[] } {
-  const [header, ...rows] = parseCsv(text);
+  const [header, ...rows] = parseCsv(text.replace(/^\uFEFF/, ''));
   const keys = header.map((h) => HEADER_MAP[norm(h)]);
   const valid: CreateOrderInput[] = [];
   const errors: { row: number; error: string }[] = [];
