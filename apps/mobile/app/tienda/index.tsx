@@ -24,6 +24,7 @@ export default function MisEnvios() {
         ListHeaderComponent={
           <View style={{ gap: 8 }}>
             <Button title="+ Nuevo envío" onPress={() => router.push('/tienda/nuevo')} />
+            {ownStore && <Button variant="secondary" title="Inventario" onPress={() => router.push('/tienda/inventario')} />}
             {pendingIds.length > 1 && (
               <Button variant="secondary" title={`Enviar los ${pendingIds.length} pendientes`}
                 onPress={() => router.push({ pathname: '/tienda/enviar', params: { ids: pendingIds.join(',') } })} />

@@ -59,10 +59,14 @@ const PEDIDOS = [
 
   const tienda = await cuenta('store', 'Tienda Demo', 77555666, 'demo.tienda@demo.cl', 'Dueña Tienda Demo');
   await call('PATCH', '/company', tienda, { razonSocial: 'Tienda Demo SpA', giro: 'Venta al por menor por internet', acteco: 479100, direccion: 'Av. Italia 1000', comuna: 'Providencia' });
+  // Inventario de ejemplo (la carga masiva es idempotente: deja el stock indicado)
+  const PRODUCTOS = [['POL-M', 'Polera algodón talla M', 12990, 18], ['POL-L', 'Polera algodón talla L', 12990, 2], ['POL-S', 'Polera algodón talla S', 12990, 9],
+    ['GOR-01', 'Gorro de lana', 8990, 25], ['TAZ-01', 'Taza cerámica 350 ml', 6990, 40], ['BOL-01', 'Bolso de tela', 9990, 1]];
+  await call('POST', '/inventory/import', tienda, { rows: PRODUCTOS.map(([sku, name, price, stock]) => ({ sku, name, price, stock, lowStockAt: 3 })) });
   const actuales = await call('GET', '/orders', tienda);
   if (actuales.length < PEDIDOS.length) {
     for (const [i, [n, dir, comuna, lat, lng]] of PEDIDOS.entries()) {
-      await call('POST', '/orders', tienda, { externalRef: `DEMO-${i + 1}`, recipientName: n, address: dir, comuna, lat, lng, recipientPhone: `+5698765432${i}`, packages: i % 3 === 0 ? 2 : 1, codAmount: i === 2 ? 15990 : 0 });
+      await call('POST', '/orders', tienda, { externalRef: `DEMO-${i + 1}`, recipientName: n, address: dir, comuna, lat, lng, recipientPhone: `+5698765432${i}`, packages: i % 3 === 0 ? 2 : 1, codAmount: i === 2 ? 15990 : 0, items: [{ sku: ['POL-M', 'GOR-01', 'TAZ-01'][i % 3], qty: 1 }] });
     }
   }
   console.log(`

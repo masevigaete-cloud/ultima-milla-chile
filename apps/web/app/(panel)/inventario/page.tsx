@@ -39,7 +39,7 @@ async function bajarPlantilla() {
   ];
   ws.getRow(1).eachCell((c) => {
     c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F6B5C' } };
+    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF3538CD' } };
   });
   ws.addRow(['POL-M', 'Polera talla M', 12990, 20, 3]);
   const buf = await wb.xlsx.writeBuffer();
@@ -69,7 +69,7 @@ export default function Inventario() {
 
       <div className="grid" style={{ marginBottom: 18 }}>
         <div className="card kpi"><span>Productos</span><b>{data?.length ?? '…'}</b></div>
-        <div className="card kpi"><span>Con stock bajo</span><b style={{ color: bajos.length ? '#c0392b' : undefined }}>{bajos.length}</b></div>
+        <div className="card kpi"><span>Con stock bajo</span><b style={{ color: bajos.length ? 'var(--err)' : undefined }}>{bajos.length}</b></div>
         <div className="card kpi"><span>Valor del stock</span><b>{clp(valor)}</b></div>
       </div>
 
@@ -119,11 +119,11 @@ export default function Inventario() {
                     <td>{p.name}</td>
                     <td>{clp(p.price)}</td>
                     <td>
-                      <b style={{ color: p.stock <= p.lowStockAt ? '#c0392b' : undefined }}>{p.stock}</b>
-                      {p.stock <= p.lowStockAt && <span className="badge" style={{ marginLeft: 6, background: '#fdecea', color: '#c0392b' }}>bajo</span>}
+                      <b style={{ color: p.stock <= p.lowStockAt ? 'var(--err)' : undefined }}>{p.stock}</b>
+                      {p.stock <= p.lowStockAt && <span className="badge" style={{ marginLeft: 6, background: 'var(--err-soft)', color: 'var(--err)' }}>bajo</span>}
                     </td>
                     <td>{p.channels.length ? p.channels.map((c: any) => (
-                      <span key={c.id} className="badge" title={c.lastSyncError ?? 'Sincronizado'} style={{ marginRight: 4, background: c.lastSyncError ? '#fdecea' : undefined }}>
+                      <span key={c.id} className="badge" title={c.lastSyncError ?? 'Sincronizado'} style={{ marginRight: 4, background: c.lastSyncError ? 'var(--err-soft)' : undefined }}>
                         {integ?.find((i) => i.id === c.integrationId)?.provider ?? 'canal'}{c.lastSyncError ? ' ⚠' : ' ✓'}
                       </span>
                     )) : <span className="muted">—</span>}</td>

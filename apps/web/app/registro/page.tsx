@@ -1,4 +1,5 @@
 'use client';
+import { Logo } from '@/lib/Logo';
 import { useState } from 'react';
 import { api, setSession } from '@/lib/api';
 import { formToObject } from '@/lib/hooks';
@@ -7,6 +8,7 @@ export default function Registro() {
   const [error, setError] = useState('');
   return (
     <div className="center card">
+      <div className="brand-top"><Logo size={36} /></div>
       <h2>Crear cuenta de empresa</h2>
       <form onSubmit={async (e) => {
         e.preventDefault();

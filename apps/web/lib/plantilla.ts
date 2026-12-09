@@ -21,8 +21,8 @@ export const REGIONES = [
   "O'Higgins", 'Maule', 'Ñuble', 'Biobío', 'La Araucanía', 'Los Ríos', 'Los Lagos', 'Aysén', 'Magallanes',
 ];
 
-const VERDE = 'FF0F6B5C';
-const VERDE_CLARO = 'FFE8F1EF';
+const VERDE = 'FF3538CD';
+const VERDE_CLARO = 'FFE9EAFE';
 
 function bajar(buf: ArrayBuffer, nombre: string) {
   const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
@@ -44,14 +44,14 @@ export async function descargarPlantillaExcel() {
 export async function construirPlantilla() {
   const ExcelJS = (await import('exceljs')).default;
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Última Milla';
+  wb.creator = 'tiendix';
   const ws = wb.addWorksheet('Pedidos', { views: [{ state: 'frozen', ySplit: 2 }] });
   ws.columns = COLUMNAS.map((c) => ({ key: c.titulo, width: c.ancho }));
 
   // Fila 1: instrucción
   ws.mergeCells(1, 1, 1, COLUMNAS.length);
   const ins = ws.getCell(1, 1);
-  ins.value = 'Llena una fila por pedido desde la fila 4. Las columnas verdes oscuras (*) son obligatorias. Puedes borrar la fila de ejemplo.';
+  ins.value = 'Llena una fila por pedido desde la fila 4. Las columnas oscuras con (*) son obligatorias. Puedes borrar la fila de ejemplo.';
   ins.font = { italic: true, color: { argb: 'FF1D2433' } };
   ins.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF7D6' } };
   ins.alignment = { vertical: 'middle', wrapText: true };

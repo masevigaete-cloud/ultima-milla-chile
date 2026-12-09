@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Alert, Linking, ScrollView, Text, View } from 'react-native';
 import { trackingUrl, whatsappLink } from '@um/shared';
 import { api, STATUS_LABEL, WEB_URL } from '../../../lib/api';
-import { Button, Field, s } from '../../../lib/ui';
+import { Button, Field, colors, s } from '../../../lib/ui';
 import { useLoad } from '../../../lib/useLoad';
 
 const FAIL_REASONS = ['Cliente ausente', 'Dirección incorrecta', 'Rechazado por el cliente', 'Zona de riesgo', 'Otro'];
@@ -44,7 +44,7 @@ export default function Parada() {
       <Text>{o.address}, {o.comuna}</Text>
       {!!o.notes && <Text style={s.muted}>Nota: {o.notes}</Text>}
       <Text style={s.badge}>{STATUS_LABEL[o.status]} · {o.packages} bulto(s) · {o.trackingCode}</Text>
-      {o.codAmount > 0 && <Text style={[s.title, { color: '#b3261e' }]}>Cobrar ${o.codAmount.toLocaleString('es-CL')}</Text>}
+      {o.codAmount > 0 && <Text style={[s.title, { color: colors.err }]}>Cobrar ${o.codAmount.toLocaleString('es-CL')}</Text>}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}><Button variant="secondary" title="Waze" onPress={() => Linking.openURL(`https://waze.com/ul?q=${q}&navigate=yes`)} /></View>
         <View style={{ flex: 1 }}><Button variant="secondary" title="Google Maps" onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${q}`)} /></View>

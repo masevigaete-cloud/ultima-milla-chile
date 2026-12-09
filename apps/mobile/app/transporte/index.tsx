@@ -41,7 +41,7 @@ export default function Operacion() {
             <Button variant="secondary" title="Rutas de hoy" onPress={() => router.push('/transporte/rutas')} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {FILTERS.map((f) => (
-                <Pressable key={f} onPress={() => setStatus(f)} style={[s.badge, { backgroundColor: status === f ? colors.brand : '#e8f1ef' }]}>
+                <Pressable key={f} onPress={() => setStatus(f)} style={[s.badge, { backgroundColor: status === f ? colors.brand : colors.brandSoft }]}>
                   <Text style={{ color: status === f ? '#fff' : colors.ink }}>{f ? STATUS_LABEL[f] : 'Todos'}</Text>
                 </Pressable>
               ))}

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
 import { api, currentKind, homeFor, saveSession } from '../lib/api';
-import { Button, Field, s } from '../lib/ui';
+import { Button, Field, Logo, s } from '../lib/ui';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -25,8 +25,8 @@ export default function Login() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.screen}>
       <View style={[s.pad, { marginTop: 40 }]}>
-        <Text style={[s.title, { fontSize: 24 }]}>Última Milla</Text>
-        <Text style={s.muted}>Tiendas, empresas de transporte y choferes</Text>
+        <Logo size={44} />
+        <Text style={s.muted}>Envíos, inventario y rutas para tiendas, transportistas y choferes</Text>
         {!companies ? (
           <>
             <Field label="Correo" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />

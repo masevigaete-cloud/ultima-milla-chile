@@ -1,4 +1,5 @@
 'use client';
+import { Logo } from '@/lib/Logo';
 import { usePathname } from 'next/navigation';
 import { ReactNode, useEffect, useState } from 'react';
 import { api, getSession, Session, setSession } from '@/lib/api';
@@ -35,7 +36,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <aside className="side">
-        <h1>Última Milla</h1>
+        <a href="/" className="logo"><Logo dark /></a>
         {me?.companies?.length > 1 && (
           <select value={session.user.tenantId} onChange={async (e) => {
             setSession(await api('/auth/switch', { body: { tenantId: e.target.value } }));
@@ -44,7 +45,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
             {me.companies.map((c: any) => <option key={c.tenantId} value={c.tenantId}>{c.name}</option>)}
           </select>
         )}
-        <a href="/avisos" className={path === '/avisos' ? 'active' : ''}>Avisos{unread ? <span className="badge" style={{ marginLeft: 6, background: '#f5c542', color: '#12302b' }}>{unread}</span> : null}</a>
+        <a href="/avisos" className={path === '/avisos' ? 'active' : ''}>Avisos{unread ? <span className="badge" style={{ marginLeft: 6, background: 'var(--lima)', color: 'var(--ink)' }}>{unread}</span> : null}</a>
         {nav.map(([href, label]) => (
           <a key={href} href={href} className={path === href ? 'active' : ''}>{label}</a>
         ))}

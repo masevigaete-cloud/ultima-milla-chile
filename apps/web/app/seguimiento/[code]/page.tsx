@@ -1,3 +1,4 @@
+import { Logo } from '@/lib/Logo';
 import { STATUS_LABEL } from '@/lib/api';
 
 const PASOS = [
@@ -18,11 +19,12 @@ export default async function Seguimiento({ params }: { params: Promise<{ code: 
   const problema = ['failed', 'returned', 'cancelled'].includes(t.status);
   return (
     <div className="center card" style={{ maxWidth: 520 }}>
+      <div className="brand-top" style={{ justifyContent: 'flex-start' }}><Logo size={28} /></div>
       <p style={{ color: 'var(--muted)', margin: 0 }}>Pedido {t.trackingCode} · {t.comuna}</p>
       <h2 style={{ margin: '6px 0 18px' }}>{problema ? STATUS_LABEL[t.status] : PASOS[actual].t}</h2>
       <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
         {PASOS.map((p, i) => (
-          <div key={p.k} style={{ flex: 1, height: 8, borderRadius: 4, background: i <= actual ? (problema && i === actual ? '#b3261e' : 'var(--brand)') : 'var(--line)' }} />
+          <div key={p.k} style={{ flex: 1, height: 8, borderRadius: 4, background: i <= actual ? (problema && i === actual ? 'var(--err)' : 'var(--brand)') : 'var(--line)' }} />
         ))}
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--muted)', marginBottom: 18 }}>
