@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
-import { api, homeFor, saveSession } from '../lib/api';
+import { api, currentKind, homeFor, saveSession } from '../lib/api';
 import { Button, Field, s } from '../lib/ui';
 
 export default function Login() {
@@ -16,7 +16,7 @@ export default function Login() {
       const r = await api('/auth/login', { body: { email: email.trim(), password, tenantId } });
       if (r.chooseCompany) return setCompanies(r.chooseCompany);
       await saveSession(r);
-      router.replace(homeFor(r.user.role));
+      router.replace(homeFor(r.user.role, await currentKind().catch(() => undefined)));
     } catch {
       setError('Correo o contraseña incorrectos');
     }

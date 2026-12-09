@@ -41,7 +41,15 @@ export const STATUS_LABEL: Record<string, string> = {
   failed: 'Fallido', returned: 'Devuelto', cancelled: 'Cancelado',
 };
 
-/** Pantalla de inicio según el rol: chofer, tienda o empresa de transporte. */
-export function homeFor(role: Role): '/chofer' | '/tienda' | '/transporte' {
-  return role === 'driver' ? '/chofer' : role === 'store' ? '/tienda' : '/transporte';
+/** Pantalla de inicio según el rol y el tipo de empresa: chofer, tienda o empresa de transporte. */
+export function homeFor(role: Role, kind?: 'store' | 'courier'): '/chofer' | '/tienda' | '/transporte' {
+  if (role === 'driver') return '/chofer';
+  if (role === 'store' || kind === 'store') return '/tienda';
+  return '/transporte';
+}
+
+/** Tipo de la empresa activa (tienda propia o transportista). */
+export async function currentKind(): Promise<'store' | 'courier' | undefined> {
+  const me = await api('/auth/me');
+  return me.companies.find((c: any) => c.tenantId === me.current.tenantId)?.kind;
 }

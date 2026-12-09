@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { FlatList, RefreshControl, Share, Text, View } from 'react-native';
-import { STATUS_LABEL } from '../../lib/api';
+import { useEffect, useState } from 'react';
+import { currentKind, STATUS_LABEL } from '../../lib/api';
 import { logout } from '../../lib/logout';
 import { Button, Card, s } from '../../lib/ui';
 import { useLoad } from '../../lib/useLoad';
@@ -8,6 +9,10 @@ import { useLoad } from '../../lib/useLoad';
 /** App de la tienda: sus envíos, estado y link de seguimiento para compartir con el cliente. */
 export default function MisEnvios() {
   const { data, loading, reload, error } = useLoad<any[]>('/orders');
+  const [ownStore, setOwnStore] = useState(false);
+  useEffect(() => { currentKind().then((k) => setOwnStore(k === 'store')).catch(() => undefined); }, []);
+  const pending = (o: any) => ownStore && ['created', 'ready'].includes(o.status) && !o.carrierTenantId;
+  const pendingIds = (data ?? []).filter(pending).map((o) => o.id);
   return (
     <View style={s.screen}>
       <FlatList
@@ -18,14 +23,20 @@ export default function MisEnvios() {
         ListHeaderComponent={
           <View style={{ gap: 8 }}>
             <Button title="+ Nuevo envío" onPress={() => router.push('/tienda/nuevo')} />
+            {pendingIds.length > 1 && (
+              <Button variant="secondary" title={`Enviar los ${pendingIds.length} pendientes`}
+                onPress={() => router.push({ pathname: '/tienda/enviar', params: { ids: pendingIds.join(',') } })} />
+            )}
             {!!error && <Text style={s.err}>{error}</Text>}
           </View>
         }
         renderItem={({ item }) => (
-          <Card onPress={() => Share.share({ message: `Sigue tu pedido: ${item.trackingCode}` })}>
+          <Card onPress={() => pending(item)
+            ? router.push({ pathname: '/tienda/enviar', params: { ids: item.id } })
+            : Share.share({ message: `Sigue tu pedido: ${item.trackingCode}` })}>
             <Text style={s.title}>{item.recipientName}</Text>
             <Text>{item.address}, {item.comuna}</Text>
-            <Text style={s.badge}>{STATUS_LABEL[item.status]} · {item.trackingCode}</Text>
+            <Text style={s.badge}>{pending(item) ? 'Toca para elegir transportista' : `${STATUS_LABEL[item.status]} · ${item.trackingCode}`}</Text>
           </Card>
         )}
         ListEmptyComponent={loading ? undefined : <Text style={s.muted}>Aún no tienes envíos.</Text>}

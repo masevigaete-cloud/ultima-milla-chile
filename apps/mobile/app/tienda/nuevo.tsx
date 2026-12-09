@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView } from 'react-native';
-import { api } from '../../lib/api';
+import { api, currentKind } from '../../lib/api';
 import { Button, Field, s } from '../../lib/ui';
 
 export default function NuevoEnvio() {
@@ -12,13 +12,15 @@ export default function NuevoEnvio() {
   async function save() {
     setBusy(true);
     try {
-      await api('/orders', {
+      const o = await api('/orders', {
         body: {
           recipientName: f.recipientName, recipientPhone: f.recipientPhone || undefined, address: f.address, comuna: f.comuna,
           packages: Number(f.packages) || 1, codAmount: Number(f.codAmount) || 0, notes: f.notes || undefined,
         },
       });
-      router.back();
+      // Tienda propia: pasa directo a elegir transportista
+      if ((await currentKind().catch(() => undefined)) === 'store') router.replace({ pathname: '/tienda/enviar', params: { ids: o.id } });
+      else router.back();
     } catch (e: any) {
       Alert.alert('Revisa los datos', e.message);
     } finally {
