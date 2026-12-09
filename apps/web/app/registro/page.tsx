@@ -13,7 +13,12 @@ export default function Registro() {
         try {
           setSession(await api('/auth/register', { body: formToObject(e.currentTarget) }));
           window.location.href = '/';
-        } catch (err: any) { setError(err.message); }
+        } catch (err: any) {
+          const m: string = err.message;
+          setError(m.includes('companyRut') ? 'El RUT de la empresa no es válido (ej. 76.123.456-7).'
+            : m.includes('password') ? 'La contraseña debe tener al menos 8 caracteres.'
+            : m.includes('email') ? 'Revisa el correo.' : m);
+        }
       }}>
         <div style={{ display: 'flex', gap: 8 }}>
           <label style={{ flexDirection: 'row', flex: 1, border: '1px solid var(--line)', borderRadius: 8, padding: 10, alignItems: 'center', color: 'var(--ink)' }}>
