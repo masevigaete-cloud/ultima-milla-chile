@@ -43,7 +43,7 @@ export default function Pedidos() {
           <label>Monto a cobrar<input name="codAmount" type="number" min={0} defaultValue={0} /></label>
           <button>Crear</button>
         </form>
-        <h3>Carga masiva (CSV)</h3>
+        <h3>Carga masiva (Excel o CSV)</h3>
         <form className="inline" onSubmit={async (e) => {
           e.preventDefault();
           const fd = new FormData(e.currentTarget);
