@@ -1,9 +1,10 @@
+import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Linking, ScrollView, Text, View } from 'react-native';
+import { Alert, Image, Linking, ScrollView, Text, View } from 'react-native';
 import { trackingUrl, whatsappLink } from '@um/shared';
-import { api, STATUS_LABEL, WEB_URL } from '../../../lib/api';
+import { api, STATUS_LABEL, uploadPhoto, WEB_URL } from '../../../lib/api';
 import { Button, Field, colors, s } from '../../../lib/ui';
 import { useLoad } from '../../../lib/useLoad';
 
@@ -15,11 +16,20 @@ export default function Parada() {
   const [receiver, setReceiver] = useState('');
   const [rut, setRut] = useState('');
   const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
+
+  async function tomarFoto() {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) return Alert.alert('Sin cámara', 'Activa el permiso de cámara para sacar la foto de entrega.');
+    const r = await ImagePicker.launchCameraAsync({ quality: 0.5, allowsEditing: false });
+    if (!r.canceled) setPhoto(r.assets[0].uri);
+  }
 
   async function change(status: 'delivered' | 'failed', extra: Record<string, unknown> = {}) {
     setBusy(true);
     try {
       const pos = await Location.getLastKnownPositionAsync().catch(() => null);
+      if (status === 'delivered' && photo) extra = { ...extra, proofPhotoUrl: await uploadPhoto(id, photo) };
       await api(`/orders/${id}/status`, {
         method: 'PATCH',
         body: { status, lat: pos?.coords.latitude, lng: pos?.coords.longitude, ...extra },
@@ -56,6 +66,9 @@ export default function Parada() {
         <>
           <Field label="Nombre de quien recibe" value={receiver} onChangeText={setReceiver} />
           <Field label="RUT de quien recibe (opcional)" value={rut} onChangeText={setRut} />
+          {photo
+            ? <View style={{ gap: 6 }}><Image source={{ uri: photo }} style={{ width: '100%', height: 180, borderRadius: 12 }} /><Button variant="secondary" title="Repetir foto" onPress={tomarFoto} /></View>
+            : <Button variant="secondary" title="📷 Foto de la entrega" onPress={tomarFoto} />}
           <Button title="Entregado" disabled={busy || !receiver.trim()} onPress={() => change('delivered', { proofReceiverName: receiver.trim(), proofReceiverRut: rut || undefined })} />
           <Text style={[s.title, { marginTop: 12 }]}>No se pudo entregar</Text>
           {FAIL_REASONS.map((r) => (

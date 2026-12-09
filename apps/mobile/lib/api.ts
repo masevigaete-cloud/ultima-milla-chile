@@ -55,3 +55,17 @@ export async function currentKind(): Promise<'store' | 'courier' | undefined> {
   const me = await api('/auth/me');
   return me.companies.find((c: any) => c.tenantId === me.current.tenantId)?.kind;
 }
+
+/** Sube una foto JPG (prueba de entrega) y devuelve su URL. */
+export async function uploadPhoto(orderId: string, uri: string): Promise<string> {
+  const form = new FormData();
+  form.append('photo', { uri, name: 'entrega.jpg', type: 'image/jpeg' } as any);
+  const res = await fetch(`${API_URL}/orders/${orderId}/photo`, {
+    method: 'POST',
+    headers: current ? { Authorization: `Bearer ${current.token}` } : {},
+    body: form,
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.message ?? 'No se pudo subir la foto');
+  return data.url;
+}

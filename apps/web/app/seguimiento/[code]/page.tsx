@@ -30,6 +30,12 @@ export default async function Seguimiento({ params }: { params: Promise<{ code: 
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--muted)', marginBottom: 18 }}>
         {PASOS.map((p) => <span key={p.k}>{p.t}</span>)}
       </div>
+      {t.status === 'delivered' && (
+        <div style={{ marginBottom: 14 }}>
+          <p style={{ margin: '0 0 8px' }}>Entregado{t.receivedBy ? ` a ${t.receivedBy}` : ''}{t.deliveredAt ? ` el ${new Date(t.deliveredAt).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}.</p>
+          {t.proofPhotoUrl && <img src={t.proofPhotoUrl} alt="Foto de la entrega" style={{ width: '100%', borderRadius: 12, border: '1px solid var(--line)' }} />}
+        </div>
+      )}
       {t.status === 'failed' && <p>No pudimos entregarlo en este intento. Te contactaremos para coordinar uno nuevo.</p>}
       <ul style={{ paddingLeft: 18, color: 'var(--muted)', fontSize: 14 }}>
         {[...t.events].reverse().map((e: any, i: number) => (

@@ -98,7 +98,7 @@ export class OrdersService {
         lat: change.lat, lng: change.lng, byUserId: u.userId,
       });
       if (change.status === 'cancelled' || change.status === 'returned') await this.inv.applyOrder(tx, u.tenantId, id, undefined, 1);
-      await this.syncLinked([updated], change.status, change.note ?? change.failureReason);
+      await this.syncLinked([updated], change.status, change.note ?? change.failureReason, updated);
       return updated;
     });
   }
@@ -116,13 +116,14 @@ export class OrdersService {
    * Marketplace: replica el estado en el pedido espejo de la otra empresa
    * (del transportista hacia la tienda, o la cancelación de la tienda hacia el transportista).
    */
-  async syncLinked(rows: { linkedTenantId: string | null; linkedOrderId: string | null }[], status: OrderStatus, note?: string) {
+  async syncLinked(rows: { linkedTenantId: string | null; linkedOrderId: string | null }[], status: OrderStatus, note?: string, proof?: { proofPhotoUrl?: string | null; proofReceiverName?: string | null }) {
     const linked = rows.filter((r) => r.linkedTenantId && r.linkedOrderId);
     for (const r of linked) {
       await this.db.forTenant(r.linkedTenantId!, async (tx) => {
         const [o] = await tx.update(orders).set({
           status, deliveredAt: status === 'delivered' ? new Date() : undefined,
           failureReason: status === 'failed' ? note : undefined,
+          proofPhotoUrl: proof?.proofPhotoUrl ?? undefined, proofReceiverName: proof?.proofReceiverName ?? undefined,
         }).where(eq(orders.id, r.linkedOrderId!)).returning({ id: orders.id });
         if (o) await tx.insert(orderEvents).values({ tenantId: r.linkedTenantId!, orderId: o.id, status, note });
       });
@@ -133,12 +134,14 @@ export class OrdersService {
   async track(code: string) {
     const [o] = await this.db.system.select({
       id: orders.id, trackingCode: orders.trackingCode, status: orders.status, comuna: orders.comuna, deliveredAt: orders.deliveredAt,
+      proofPhotoUrl: orders.proofPhotoUrl, proofReceiverName: orders.proofReceiverName,
     }).from(orders).where(eq(orders.trackingCode, code.toUpperCase()));
     if (!o) throw new NotFoundException();
     const events = await this.db.system.select({ status: orderEvents.status, at: orderEvents.createdAt })
       .from(orderEvents).where(eq(orderEvents.orderId, o.id)).orderBy(orderEvents.createdAt);
-    const { id: _id, ...pub } = o;
-    return { ...pub, events };
+    const { id: _id, proofReceiverName, ...pub } = o;
+    // Solo el primer nombre de quien recibió: suficiente para el cliente, sin exponer datos de más
+    return { ...pub, receivedBy: proofReceiverName?.split(' ')[0] ?? null, events };
   }
 
   private assertVisible(u: AuthUser, o: typeof orders.$inferSelect) {

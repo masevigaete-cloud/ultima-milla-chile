@@ -9,7 +9,8 @@
     "ios": {
       "bundleIdentifier": "cl.ultimamilla.app",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Usamos tu ubicación para mostrar tu ruta y avisar a los clientes cuando vas en camino."
+        "NSLocationWhenInUseUsageDescription": "Usamos tu ubicación para mostrar tu ruta y avisar a los clientes cuando vas en camino.",
+        "NSCameraUsageDescription": "Usamos la cámara para la foto que prueba la entrega del pedido."
       }
     },
     "android": {
@@ -31,6 +32,12 @@
         "expo-notifications",
         {
           "color": "#3538CD"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Usamos la cámara para la foto que prueba la entrega del pedido."
         }
       ]
     ],

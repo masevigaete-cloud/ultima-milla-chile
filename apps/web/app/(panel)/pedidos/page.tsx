@@ -98,6 +98,7 @@ export default function Pedidos() {
                     const wa = whatsappLink(o.recipientPhone, `Hola ${o.recipientName.split(' ')[0]}, puedes seguir tu pedido aquí: ${trackingUrl(window.location.origin, o.trackingCode)}`);
                     return wa ? <> <a href={wa} target="_blank" rel="noreferrer" title="Enviar seguimiento por WhatsApp">WhatsApp</a></> : null;
                   })()}
+                  {o.proofPhotoUrl && <> <a href={o.proofPhotoUrl} target="_blank" rel="noreferrer" title={o.proofReceiverName ? `Recibió ${o.proofReceiverName}` : 'Foto de entrega'}>Foto</a></>}
                 </td>
               </tr>
             ))}

@@ -66,11 +66,16 @@ await call('POST', `/routes/${mine.data[0].id}/start`, td);
 const first = mine.data[0].stops.find((s) => s.id === ids[0]);
 const bad = await call('PATCH', `/orders/${first.id}/status`, td, { status: 'delivered' });
 check('entrega exige prueba', bad.status === 400);
-const ok = await call('PATCH', `/orders/${first.id}/status`, td, { status: 'delivered', proofReceiverName: 'Juan', lat: -33.45, lng: -70.6 });
+// Foto de entrega: el chofer sube un JPG y queda en el pedido y en el seguimiento
+const fd = new FormData();
+fd.append('photo', new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0])], { type: 'image/jpeg' }), 'entrega.jpg');
+const up = await (await fetch(`${API}/orders/${first.id}/photo`, { method: 'POST', headers: { Authorization: `Bearer ${td}` }, body: fd })).json();
+check('chofer sube foto de entrega', typeof up.url === 'string' && (await fetch(up.url)).status === 200, up);
+const ok = await call('PATCH', `/orders/${first.id}/status`, td, { status: 'delivered', proofReceiverName: 'Juan Pérez', proofPhotoUrl: up.url, lat: -33.45, lng: -70.6 });
 check('chofer marca entregado', ok.data.status === 'delivered', ok.data);
 
 const tr = await call('GET', `/tracking/${ok.data.trackingCode}`);
-check('seguimiento público', tr.data.status === 'delivered' && !('recipientName' in tr.data), tr.data);
+check('seguimiento público', tr.data.status === 'delivered' && !('recipientName' in tr.data) && tr.data.receivedBy === 'Juan' && !!tr.data.proofPhotoUrl, tr.data);
 
 const tomorrow = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
 const prev = await call('POST', '/billing/statements?preview=true', ta, { shipperId: shipper.data.id, from: '2026-01-01', to: tomorrow });

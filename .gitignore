@@ -7,3 +7,4 @@ dist/
 *.pfx
 coverage/
 *.tsbuildinfo
+apps/api/uploads/
