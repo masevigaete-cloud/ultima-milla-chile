@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, UnauthorizedException } from '@nestjs/common';
+import { Body, ConflictException, Controller, Get, Post, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { isValidRut, formatRutSii, TenantKind } from '@um/shared';
 import * as bcrypt from 'bcryptjs';
@@ -28,12 +28,18 @@ export class AuthController {
   @Public()
   @Post('register')
   async register(@Body(new ZodPipe(RegisterInput)) input: z.infer<typeof RegisterInput>) {
+    const rut = formatRutSii(input.companyRut);
+    const email = input.email.toLowerCase();
+    const [dupRut] = await this.db.system.select({ id: tenants.id }).from(tenants).where(eq(tenants.rut, rut));
+    if (dupRut) throw new ConflictException('Ya existe una empresa con ese RUT. Si es tuya, ingresa con tu correo y clave.');
+    const [existing] = await this.db.system.select().from(users).where(eq(users.email, email));
+    // Un correo ya registrado puede crear otra empresa (multiempresa), pero solo con su misma clave.
+    if (existing && !(await bcrypt.compare(input.password, existing.passwordHash))) {
+      throw new ConflictException('Ese correo ya tiene cuenta. Usa la misma clave para agregar otra empresa, o usa otro correo.');
+    }
     return this.db.system.transaction(async (tx) => {
-      const [tenant] = await tx.insert(tenants).values({
-        name: input.companyName, rut: formatRutSii(input.companyRut), kind: input.kind,
-      }).returning();
-      const email = input.email.toLowerCase();
-      let [user] = await tx.select().from(users).where(eq(users.email, email));
+      const [tenant] = await tx.insert(tenants).values({ name: input.companyName, rut, kind: input.kind }).returning();
+      let user = existing;
       if (!user) {
         [user] = await tx.insert(users).values({
           email, name: input.name, passwordHash: await bcrypt.hash(input.password, 10),

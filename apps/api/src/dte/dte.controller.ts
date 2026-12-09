@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Post, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { isValidRut } from '@um/shared';
 import { z } from 'zod';
 import { ADMINS, AuthUser, CurrentUser, Roles } from '../common/auth';
@@ -67,6 +68,14 @@ export class DteController {
   @Header('Content-Type', 'application/xml; charset=ISO-8859-1')
   xml(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.dte.getXml(u.tenantId, id);
+  }
+
+  @Get(':id/pdf')
+  async pdf(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
+    const buf = await this.dte.getPdf(u.tenantId, id);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="dte-${id.slice(0, 8)}.pdf"`);
+    res.end(buf);
   }
 
   @Post(':id/send')

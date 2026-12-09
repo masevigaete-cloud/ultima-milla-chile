@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { STATUS_LABEL } from '../../lib/api';
 import { logout } from '../../lib/logout';
+import { registerForPush } from '../../lib/push';
 import { Button, Card, colors, s } from '../../lib/ui';
 import { useLoad } from '../../lib/useLoad';
 
@@ -14,6 +15,8 @@ export default function Operacion() {
   const { data: orders, loading, reload } = useLoad<any[]>(`/orders${status ? `?status=${status}` : ''}`);
   const { data: all } = useLoad<any[]>('/orders');
   const { data: drivers } = useLoad<any[]>('/drivers');
+  const { data: notif } = useLoad<{ unread: number }>('/notifications');
+  useEffect(() => { registerForPush().catch(() => undefined); }, []);
   const counts = (all ?? []).reduce<Record<string, number>>((a, o) => ({ ...a, [o.status]: (a[o.status] ?? 0) + 1 }), {});
   const online = (drivers ?? []).filter((d) => d.lastSeenAt && Date.now() - new Date(d.lastSeenAt).getTime() < 15 * 60_000).length;
 
@@ -34,10 +37,11 @@ export default function Operacion() {
                 </View>
               ))}
             </View>
+            <Button variant={notif?.unread ? 'primary' : 'secondary'} title={notif?.unread ? `${notif.unread} aviso(s) nuevo(s)` : 'Avisos'} onPress={() => router.push('/transporte/avisos')} />
             <Button variant="secondary" title="Rutas de hoy" onPress={() => router.push('/transporte/rutas')} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {FILTERS.map((f) => (
-                <Pressable key={f} onPress={() => setStatus(f)} style={[s.badge, { backgroundColor: status === f ? colors.brand : '#e8f1ef' }]}>
+                <Pressable key={f} onPress={() => setStatus(f)} style={[s.badge, { backgroundColor: status === f ? colors.brand : colors.brandSoft }]}>
                   <Text style={{ color: status === f ? '#fff' : colors.ink }}>{f ? STATUS_LABEL[f] : 'Todos'}</Text>
                 </Pressable>
               ))}

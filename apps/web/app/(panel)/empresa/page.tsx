@@ -51,6 +51,23 @@ export default function Empresa() {
       </div>
       {company.kind === 'courier' && (
         <div className="card">
+          <h3>Marketplace</h3>
+          <p>Si te publicas, cualquier tienda puede cotizar y enviarte pedidos. Ven tus tarifas generales (las que no tienen tienda asignada en Cobro).</p>
+          <form className="inline" key={`l-${company.listed}`} onSubmit={run(async (f) => {
+            const o = formToObject(f);
+            await api('/marketplace/listing', { method: 'PATCH', body: { ...o, listed: (f.elements.namedItem('listed') as HTMLInputElement).checked } });
+            reload();
+          })}>
+            <label style={{ flexDirection: 'row', alignItems: 'center' }}><input type="checkbox" name="listed" defaultChecked={company.listed} /> Publicarme</label>
+            <label>Descripción<input name="description" defaultValue={company.description ?? ''} placeholder="Mismo día en Santiago" /></label>
+            <label>Correo contacto<input name="contactEmail" type="email" defaultValue={company.contactEmail ?? ''} /></label>
+            <label>Teléfono<input name="contactPhone" defaultValue={company.contactPhone ?? ''} /></label>
+            <button>Guardar</button>
+          </form>
+        </div>
+      )}
+      {company.kind === 'courier' && (
+        <div className="card">
           <h3>Tiendas clientes</h3>
           <form className="inline" onSubmit={run(async (f) => { await api('/company/shippers', { body: formToObject(f) }); f.reset(); reloadShippers(); })}>
             <label>Nombre<input name="name" required /></label>

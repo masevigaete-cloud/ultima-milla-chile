@@ -47,3 +47,15 @@ En la app móvil define `EXPO_PUBLIC_API_URL` con la IP de tu computador (ej. `h
 pnpm test                                   # unitarias (RUT, rutas, tarifas, CSV, webhooks, DTE/TED/firma)
 node apps/api/scripts/smoke.mjs             # end-to-end contra una API corriendo con base de datos
 ```
+
+## Variables de entorno opcionales (API)
+
+| Variable | Para qué |
+|---|---|
+| `WEB_URL` | URL pública del panel (links de seguimiento en correos y vuelta del login de Mercado Libre) |
+| `PUBLIC_API_URL` | URL pública de la API (links de fotos de entrega) |
+| `UPLOAD_DIR` | Carpeta para fotos de entrega (por defecto `apps/api/uploads`) |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Correos al destinatario (va en camino, entregado, no entregado). Sin ellas no se envían |
+| `ML_CLIENT_ID`, `ML_CLIENT_SECRET`, `ML_REDIRECT_URI` | App de Mercado Libre (developers.mercadolibre.cl) para conectar ventas Flex |
+| `GOOGLE_MAPS_API_KEY` | Geocodificación con Google (si no, OpenStreetMap). `GEOCODER=off` la apaga |
+| `PUSH_DISABLED=true` | No envía notificaciones push (útil en pruebas) |

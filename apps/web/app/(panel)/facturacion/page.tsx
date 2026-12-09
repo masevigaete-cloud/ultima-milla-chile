@@ -16,8 +16,8 @@ export default function Facturacion() {
     catch (err: any) { setMsg(err.message); }
   };
 
-  async function downloadXml(id: string, name: string) {
-    const res = await fetch(`${API_URL}/dte/${id}/xml`, { headers: { Authorization: `Bearer ${getSession()?.token}` } });
+  async function downloadXml(id: string, name: string, kind = 'xml') {
+    const res = await fetch(`${API_URL}/dte/${id}/${kind}`, { headers: { Authorization: `Bearer ${getSession()?.token}` } });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(await res.blob());
     a.download = name;
@@ -61,6 +61,7 @@ export default function Facturacion() {
                 <td>{TIPOS[d.dteType]}</td><td>{d.folio}</td><td>{d.receiverName} ({d.receiverRut})</td><td>{d.issuedAt}</td><td>{clp(d.total)}</td>
                 <td><span className="badge">{d.siiStatus}</span></td>
                 <td>
+                  <button className="secondary" onClick={() => downloadXml(d.id, `DTE_${d.dteType}_${d.folio}.pdf`, 'pdf')}>PDF</button>{' '}
                   <button className="secondary" onClick={() => downloadXml(d.id, `DTE_${d.dteType}_${d.folio}.xml`)}>XML</button>{' '}
                   {d.siiStatus === 'pending' && <button onClick={async () => { try { await api(`/dte/${d.id}/send`, { body: {} }); reload(); } catch (e: any) { setMsg(e.message); } }}>Enviar al SII</button>}
                   {d.siiStatus === 'sent' && <button className="secondary" onClick={async () => { try { await api(`/dte/${d.id}/status`, { body: {} }); reload(); } catch (e: any) { setMsg(e.message); } }}>Consultar estado</button>}

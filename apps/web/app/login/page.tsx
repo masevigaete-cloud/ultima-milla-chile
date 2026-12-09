@@ -1,4 +1,5 @@
 'use client';
+import { Logo } from '@/lib/Logo';
 import { useState } from 'react';
 import { api, setSession } from '@/lib/api';
 
@@ -21,6 +22,7 @@ export default function Login() {
 
   return (
     <div className="center card">
+      <div className="brand-top"><Logo size={36} /></div>
       <h2>Ingresar</h2>
       {!companies ? (
         <form onSubmit={(e) => { e.preventDefault(); submit(); }}>

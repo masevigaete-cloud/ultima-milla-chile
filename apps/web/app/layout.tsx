@@ -1,7 +1,7 @@
 import './globals.css';
 import type { ReactNode } from 'react';
 
-export const metadata = { title: 'Última Milla Chile', description: 'Gestión de pedidos, choferes, rutas y facturación' };
+export const metadata = { title: 'tiendix', description: 'Envíos, inventario y facturación para tiendas y transportistas en Chile' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

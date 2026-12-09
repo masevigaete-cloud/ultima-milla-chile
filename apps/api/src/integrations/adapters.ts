@@ -39,6 +39,7 @@ export const shopify: MarketplaceAdapter = {
       packages: 1,
       codAmount: 0,
       notes: o.note ?? undefined,
+      items: (o.line_items ?? []).filter((l: any) => l.sku).map((l: any) => ({ sku: String(l.sku), name: l.title, qty: Number(l.quantity) || 1, price: Math.round(Number(l.price)) || undefined })),
     }];
   },
 };
@@ -62,11 +63,41 @@ export const woocommerce: MarketplaceAdapter = {
       packages: 1,
       codAmount: o.payment_method === 'cod' ? Math.round(Number(o.total)) : 0,
       notes: o.customer_note || undefined,
+      items: (o.line_items ?? []).filter((l: any) => l.sku).map((l: any) => ({ sku: String(l.sku), name: l.name, qty: Number(l.quantity) || 1, price: Math.round(Number(l.price)) || undefined })),
     }];
   },
 };
 
-export const ADAPTERS: Record<string, MarketplaceAdapter> = { shopify, woocommerce };
+/** Jumpseller (muy usado por pymes chilenas): firma HMAC-SHA256 en base64 con el "hooks token" de la tienda. */
+export const jumpseller: MarketplaceAdapter = {
+  provider: 'jumpseller',
+  verify: (raw, h, secret) => !!h['jumpseller-hmac-sha256'] && safeEq(hmacB64(secret, raw), h['jumpseller-hmac-sha256']!),
+  accountId: (h) => h['jumpseller-store-code'],
+  toOrders(body) {
+    const o = body?.order ?? body;
+    const a = o?.shipping_address;
+    if (!a?.address || /cancel|abandon/i.test(String(o.status ?? ''))) return [];
+    if (o.shipping_method_type && /pickup|retiro/i.test(o.shipping_method_type)) return [];
+    return [{
+      source: 'jumpseller',
+      externalRef: String(o.id),
+      recipientName: `${a.name ?? ''} ${a.surname ?? ''}`.trim() || 'Cliente',
+      recipientPhone: o.customer?.phone || a.phone || undefined,
+      recipientEmail: o.customer?.email || undefined,
+      address: [a.address, a.street_number && !String(a.address).includes(a.street_number) ? a.street_number : null, a.complement].filter(Boolean).join(' '),
+      comuna: a.municipality || a.city || '',
+      region: a.region || 'Metropolitana',
+      lat: a.latitude ? Number(a.latitude) : undefined,
+      lng: a.longitude ? Number(a.longitude) : undefined,
+      packages: 1,
+      codAmount: 0,
+      notes: o.additional_information || undefined,
+      items: (o.products ?? []).filter((l: any) => l.sku).map((l: any) => ({ sku: String(l.sku), name: l.name, qty: Number(l.qty) || 1, price: Math.round(Number(l.price)) || undefined })),
+    }];
+  },
+};
+
+export const ADAPTERS: Record<string, MarketplaceAdapter> = { shopify, woocommerce, jumpseller };
 
 /**
  * Mercado Libre (Flex) funciona distinto: llega una notificación con el recurso
@@ -88,4 +119,11 @@ export function mercadoLibreShipmentToOrder(sh: any): CreateOrderInput | undefin
     packages: 1,
     codAmount: 0,
   };
+}
+
+/** Productos de una orden de Mercado Libre (usa el SKU del vendedor para descontar inventario). */
+export function mercadoLibreOrderItems(order: any) {
+  return (order?.order_items ?? [])
+    .map((l: any) => ({ sku: String(l.item?.seller_sku ?? l.item?.seller_custom_field ?? ''), name: l.item?.title, qty: Number(l.quantity) || 1, price: Math.round(Number(l.unit_price)) || undefined }))
+    .filter((l: any) => l.sku);
 }

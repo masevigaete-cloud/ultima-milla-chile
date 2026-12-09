@@ -42,8 +42,17 @@ export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
   return ORDER_TRANSITIONS[from].includes(to);
 }
 
-export const OrderSource = z.enum(['manual', 'csv', 'api', 'shopify', 'mercadolibre', 'woocommerce', 'jumpseller', 'vtex']);
+export const OrderSource = z.enum(['manual', 'csv', 'api', 'shopify', 'mercadolibre', 'woocommerce', 'jumpseller', 'vtex', 'marketplace']);
 export type OrderSource = z.infer<typeof OrderSource>;
+
+export const OrderItemInput = z.object({
+  sku: z.string().min(1).max(80),
+  name: z.string().max(200).optional(),
+  qty: z.number().int().positive().default(1),
+  /** Precio unitario con IVA, en CLP (opcional). */
+  price: z.number().int().nonnegative().optional(),
+});
+export type OrderItemInput = z.infer<typeof OrderItemInput>;
 
 export const CreateOrderInput = z.object({
   shipperId: z.string().uuid().optional(),
@@ -61,6 +70,8 @@ export const CreateOrderInput = z.object({
   weightKg: z.number().nonnegative().optional(),
   codAmount: z.number().int().nonnegative().default(0),
   notes: z.string().max(500).optional(),
+  /** Productos del pedido: descuentan stock del inventario de la tienda. */
+  items: z.array(OrderItemInput).max(100).optional(),
 });
 export type CreateOrderInput = z.infer<typeof CreateOrderInput>;
 

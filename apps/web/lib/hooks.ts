@@ -18,8 +18,18 @@ export function useApi<T>(path: string | null) {
 export function formToObject(form: HTMLFormElement): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const el of Array.from(form.elements) as HTMLInputElement[]) {
-    if (!el.name || el.value === '') continue;
+    if (!el.name) continue;
+    if (el.type === 'checkbox') { out[el.name] = el.checked; continue; }
+    if (el.type === 'radio' && !el.checked) continue;
+    if (el.value === '' || el.type === 'file') continue;
     out[el.name] = el.type === 'number' ? Number(el.value) : el.value;
   }
   return out;
+}
+
+/** Datos del usuario y tipo de empresa activa ('store' o 'courier'). */
+export function useMe() {
+  const { data } = useApi<any>('/auth/me');
+  const kind: 'store' | 'courier' | undefined = data?.companies?.find((c: any) => c.tenantId === data.current.tenantId)?.kind;
+  return { me: data, kind };
 }

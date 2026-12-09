@@ -5,6 +5,7 @@ import { SignedXml } from 'xml-crypto';
 import { parseCaf } from './caf';
 import { buildDte } from './dte-builder';
 import { buildEnvioDte } from './envio';
+import { dtePdf, parseDte, tedFromXml } from './pdf';
 import { extractDd } from './ted';
 import { computeTotals } from './totals';
 
@@ -77,6 +78,15 @@ describe('DTE', () => {
     const node = xml.match(/<Signature[\s\S]*<\/Signature>/)![0];
     sig.loadSignature(node);
     expect(sig.checkSignature(xml)).toBe(true);
+  });
+
+  it('genera el PDF con timbre PDF417', async () => {
+    const d = parseDte(xml);
+    expect(d).toMatchObject({ tipo: 33, folio: input.folio });
+    expect(tedFromXml(xml)).toMatch(/^<TED version="1.0"><DD>/);
+    const pdf = await dtePdf(xml, { numero: 80, fecha: '2014-08-22' });
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    if (process.env.DTE_PDF_OUT) (await import('fs')).writeFileSync(process.env.DTE_PDF_OUT, pdf);
   });
 
   it('rechaza folio fuera de rango', () => {
