@@ -12,6 +12,7 @@ export const COLUMNAS = [
   { titulo: 'Bultos', ancho: 9, obligatoria: false, ayuda: 'Cantidad de paquetes. Si la dejas vacía es 1.', ejemplo: 1 },
   { titulo: 'Peso', ancho: 9, obligatoria: false, ayuda: 'Kilos aproximados.', ejemplo: 2.5 },
   { titulo: 'Monto cobrar', ancho: 14, obligatoria: false, ayuda: 'Si el chofer debe cobrar al entregar, en pesos. Si no, 0.', ejemplo: 0 },
+  { titulo: 'Productos', ancho: 22, obligatoria: false, ayuda: 'SKU y cantidad, separados por coma. Ej: POL-M x2, GORRO. Descuenta tu inventario.', ejemplo: 'POL-M x2' },
   { titulo: 'Notas', ancho: 30, obligatoria: false, ayuda: 'Indicaciones para el chofer.', ejemplo: 'Dejar en conserjería' },
 ];
 

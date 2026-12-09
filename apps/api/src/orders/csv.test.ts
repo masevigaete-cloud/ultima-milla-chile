@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { csvToOrders } from './csv';
+import { csvToOrders, parseItems } from './csv';
 
 describe('importación CSV', () => {
   it('lee columnas en español con ; y comillas', () => {
@@ -14,5 +14,13 @@ describe('importación CSV', () => {
   it('acepta la plantilla con BOM de Excel', () => {
     const r = csvToOrders('\uFEFFReferencia;Nombre;Direccion;Comuna\nX1;Ana;Calle 1;Maipú\n');
     expect(r.valid[0]).toMatchObject({ externalRef: 'X1', comuna: 'Maipú' });
+  });
+});
+
+describe('productos en la planilla', () => {
+  it('lee SKU y cantidad', () => {
+    expect(parseItems('POL-M x2, GORRO')).toEqual([{ sku: 'POL-M', qty: 2 }, { sku: 'GORRO', qty: 1 }]);
+    const r = csvToOrders('Nombre;Direccion;Comuna;Productos\nAna;Calle 1;Maipú;TAZA x3\n');
+    expect(r.valid[0].items).toEqual([{ sku: 'TAZA', qty: 3 }]);
   });
 });

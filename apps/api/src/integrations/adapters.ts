@@ -39,6 +39,7 @@ export const shopify: MarketplaceAdapter = {
       packages: 1,
       codAmount: 0,
       notes: o.note ?? undefined,
+      items: (o.line_items ?? []).filter((l: any) => l.sku).map((l: any) => ({ sku: String(l.sku), name: l.title, qty: Number(l.quantity) || 1, price: Math.round(Number(l.price)) || undefined })),
     }];
   },
 };
@@ -62,6 +63,7 @@ export const woocommerce: MarketplaceAdapter = {
       packages: 1,
       codAmount: o.payment_method === 'cod' ? Math.round(Number(o.total)) : 0,
       notes: o.customer_note || undefined,
+      items: (o.line_items ?? []).filter((l: any) => l.sku).map((l: any) => ({ sku: String(l.sku), name: l.name, qty: Number(l.quantity) || 1, price: Math.round(Number(l.price)) || undefined })),
     }];
   },
 };

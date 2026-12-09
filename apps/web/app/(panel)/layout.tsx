@@ -10,7 +10,7 @@ const NAV = [
 /** Usuario de una tienda cliente dentro de un transportista. */
 const STORE_USER_NAV = ['/', '/pedidos', '/cobro', '/integraciones'];
 /** Cuenta propia de tienda: solo lo necesario para enviar. */
-const STORE_TENANT_NAV: [string, string][] = [['/pedidos', 'Envíos'], ['/integraciones', 'Conectar mi tienda'], ['/facturacion', 'Facturación SII'], ['/empresa', 'Mi cuenta']];
+const STORE_TENANT_NAV: [string, string][] = [['/pedidos', 'Envíos'], ['/inventario', 'Inventario'], ['/integraciones', 'Conectar mi tienda'], ['/facturacion', 'Facturación SII'], ['/empresa', 'Mi cuenta']];
 
 export default function PanelLayout({ children }: { children: ReactNode }) {
   const path = usePathname();

@@ -36,6 +36,14 @@ const NUMERIC = new Set(['packages', 'weightKg', 'codAmount', 'lat', 'lng']);
 
 const norm = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '_');
 
+/** "POL-M x2, GORRO" → [{sku:'POL-M',qty:2},{sku:'GORRO',qty:1}] */
+export function parseItems(s: string) {
+  return s.split(/[,|/]+/).map((p) => p.trim()).filter(Boolean).map((p) => {
+    const m = p.match(/^(.+?)\s*[x×*]\s*(\d+)$/i);
+    return m ? { sku: m[1].trim(), qty: Number(m[2]) } : { sku: p, qty: 1 };
+  });
+}
+
 export function csvToOrders(text: string): { valid: CreateOrderInput[]; errors: { row: number; error: string }[] } {
   const [header, ...rows] = parseCsv(text.replace(/^\uFEFF/, ''));
   const keys = header.map((h) => HEADER_MAP[norm(h)]);
@@ -43,6 +51,8 @@ export function csvToOrders(text: string): { valid: CreateOrderInput[]; errors: 
   const errors: { row: number; error: string }[] = [];
   rows.forEach((r, i) => {
     const obj: Record<string, unknown> = { source: 'csv' };
+    const pj = header.findIndex((h) => ['productos', 'sku'].includes(norm(h)));
+    if (pj >= 0 && r[pj]?.trim()) obj.items = parseItems(r[pj]);
     keys.forEach((k, j) => {
       const v = r[j]?.trim();
       if (!k || !v) return;

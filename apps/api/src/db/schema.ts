@@ -257,3 +257,51 @@ export const pushTokens = pgTable('push_tokens', {
   platform: text('platform'),
   createdAt: createdAt(),
 });
+
+/** Inventario de la tienda: un producto por SKU. */
+export const products = pgTable('products', {
+  id: id(),
+  tenantId: tenantId(),
+  sku: text('sku').notNull(),
+  name: text('name').notNull(),
+  price: integer('price').notNull().default(0), // CLP con IVA
+  stock: integer('stock').notNull().default(0),
+  lowStockAt: integer('low_stock_at').notNull().default(3),
+  active: boolean('active').notNull().default(true),
+  createdAt: createdAt(),
+}, (t) => ({ skuIdx: uniqueIndex('products_sku_idx').on(t.tenantId, t.sku) }));
+
+/** Historial de movimientos de stock (venta, ajuste, carga, cancelación). */
+export const stockMovements = pgTable('stock_movements', {
+  id: id(),
+  tenantId: tenantId(),
+  productId: uuid('product_id').notNull().references(() => products.id),
+  delta: integer('delta').notNull(),
+  reason: text('reason').notNull(), // sale | cancel | adjust | import
+  orderId: uuid('order_id'),
+  note: text('note'),
+  createdAt: createdAt(),
+});
+
+/** Productos de cada pedido. */
+export const orderItems = pgTable('order_items', {
+  id: id(),
+  tenantId: tenantId(),
+  orderId: uuid('order_id').notNull().references(() => orders.id),
+  productId: uuid('product_id'),
+  sku: text('sku').notNull(),
+  name: text('name'),
+  qty: integer('qty').notNull(),
+  price: integer('price'),
+});
+
+/** Publicación de un producto en un canal (para sincronizar stock hacia Shopify, WooCommerce, etc.). */
+export const channelListings = pgTable('channel_listings', {
+  id: id(),
+  tenantId: tenantId(),
+  productId: uuid('product_id').notNull().references(() => products.id),
+  integrationId: uuid('integration_id').notNull().references(() => integrations.id),
+  externalId: text('external_id').notNull(),
+  lastSyncedStock: integer('last_synced_stock'),
+  lastSyncError: text('last_sync_error'),
+}, (t) => ({ uniq: uniqueIndex('channel_listings_uniq').on(t.productId, t.integrationId) }));

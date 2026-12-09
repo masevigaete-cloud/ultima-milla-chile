@@ -99,6 +99,17 @@ check('aparece en el listado de transportistas', carriers.data.some((c) => c.nam
 const S = await call('POST', '/auth/register', null, { companyName: 'Tienda Sola', companyRut: rut(78000000 + rnd), kind: 'store', name: 'Dueña tienda', email: `s${rnd}@test.cl`, password: 'password123' });
 const ts = S.data.token;
 const so = await call('POST', '/orders', ts, { recipientName: 'Cliente tienda', address: 'Calle 9', comuna: 'Ñuñoa', lat: -33.46, lng: -70.6, packages: 2 });
+// Inventario multicanal de la tienda
+const prod = await call('POST', '/inventory/products', ts, { sku: 'POL-M', name: 'Polera M', price: 12990, stock: 4, lowStockAt: 2 });
+check('crear producto', prod.status === 201, prod.data);
+const so2 = await call('POST', '/orders', ts, { recipientName: 'Cliente inventario', address: 'Calle 10', comuna: 'Ñuñoa', items: [{ sku: 'pol-m', qty: 2 }] });
+const afterSale = (await call('GET', '/inventory/products', ts)).data.find((p) => p.sku === 'POL-M');
+check('la venta descuenta stock', afterSale?.stock === 2, afterSale);
+const lowN = await call('GET', '/notifications', ts);
+check('aviso de stock bajo', lowN.data.items.some((n) => n.title === 'Stock bajo'), lowN.data);
+await call('PATCH', `/orders/${so2.data.id}/status`, ts, { status: 'cancelled' });
+const afterCancel = (await call('GET', '/inventory/products', ts)).data.find((p) => p.sku === 'POL-M');
+check('cancelar repone stock', afterCancel?.stock === 4, afterCancel);
 const q = await call('POST', '/marketplace/quote', ts, { orderIds: [so.data.id] });
 const qa = q.data.find?.((x) => x.carrierTenantId === A.data.user.tenantId);
 check('tienda cotiza (2500 + 500 bulto extra)', qa?.total === 3000, q.data);
@@ -107,7 +118,7 @@ check('tienda envía con un clic', disp.data.sent === 1, disp.data);
 const notif = await call('GET', '/notifications', ta);
 check('el transportista recibe el aviso', notif.data.unread >= 1 && notif.data.items[0].title === 'Tienda Sola te eligió', notif.data);
 const sNotif = await call('GET', '/notifications', ts);
-check('la tienda no ve avisos del transportista', sNotif.data.items.length === 0, sNotif.data);
+check('la tienda no ve avisos del transportista', !sNotif.data.items.some((n) => n.type === 'marketplace.dispatch'), sNotif.data);
 const inA = (await call('GET', '/orders?status=ready', ta)).data.find((o) => o.source === 'marketplace' && o.externalRef === so.data.trackingCode);
 check('el transportista recibe el pedido', !!inA, inA);
 const plan2 = await call('POST', '/routes/plan', ta, { date: today, depot: { lat: -33.44, lng: -70.65 }, driverIds: [drv.data.id], orderIds: [inA.id] });

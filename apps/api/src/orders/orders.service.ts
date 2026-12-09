@@ -4,8 +4,9 @@ import { randomBytes } from 'crypto';
 import { and, desc, eq, inArray, SQL } from 'drizzle-orm';
 import { AuthUser } from '../common/auth';
 import { Db, DbService } from '../db/db.service';
-import { orderEvents, orders } from '../db/schema';
+import { orderEvents, orderItems, orders } from '../db/schema';
 import { GeocodingService } from '../geo/geocoder';
+import { InventoryService } from '../inventory/inventory';
 
 export function newTrackingCode(): string {
   // 10 caracteres sin ambigüedades (sin 0/O/1/I)
@@ -26,16 +27,17 @@ export interface StatusChange {
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly db: DbService, private readonly geo: GeocodingService) {}
+  constructor(private readonly db: DbService, private readonly geo: GeocodingService, private readonly inv: InventoryService) {}
 
   /** Inserta pedidos (idempotente por tenant+source+externalRef). */
   async createMany(tenantId: string, inputs: CreateOrderInput[], byUserId?: string, tx?: Db) {
     const run = async (t: Db) => {
       if (!inputs.length) return [];
-      const rows = await t.insert(orders)
-        .values(inputs.map((i) => ({ ...i, tenantId, trackingCode: newTrackingCode() })))
-        .onConflictDoNothing()
-        .returning();
+      const values = inputs.map(({ items, ...i }) => ({ ...i, tenantId, trackingCode: newTrackingCode() }));
+      const itemsByCode = new Map(values.map((v, n) => [v.trackingCode, inputs[n].items]));
+      const rows = await t.insert(orders).values(values).onConflictDoNothing().returning();
+      // Inventario: descuenta los productos de los pedidos nuevos (los repetidos no se descuentan dos veces)
+      for (const r of rows) await this.inv.applyOrder(t, tenantId, r.id, itemsByCode.get(r.trackingCode), -1);
       // Ubicación automática: la tienda solo escribe dirección y comuna
       this.geo.enqueue(tenantId, rows.filter((r) => r.lat === null).map((r) => r.id));
       if (rows.length) {
@@ -63,7 +65,8 @@ export class OrdersService {
       if (!o) throw new NotFoundException();
       this.assertVisible(u, o);
       const events = await tx.select().from(orderEvents).where(eq(orderEvents.orderId, id)).orderBy(orderEvents.createdAt);
-      return { ...o, events };
+      const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, id));
+      return { ...o, events, items };
     });
   }
 
@@ -94,6 +97,7 @@ export class OrdersService {
         tenantId: u.tenantId, orderId: id, status: change.status, note: change.note ?? change.failureReason,
         lat: change.lat, lng: change.lng, byUserId: u.userId,
       });
+      if (change.status === 'cancelled' || change.status === 'returned') await this.inv.applyOrder(tx, u.tenantId, id, undefined, 1);
       await this.syncLinked([updated], change.status, change.note ?? change.failureReason);
       return updated;
     });
