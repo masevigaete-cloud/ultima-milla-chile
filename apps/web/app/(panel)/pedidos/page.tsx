@@ -2,22 +2,8 @@
 import { useState } from 'react';
 import { api, clp, getSession, STATUS_LABEL } from '@/lib/api';
 import { formToObject, useApi, useMe } from '@/lib/hooks';
+import { descargarPlantillaExcel, excelACsv } from '@/lib/plantilla';
 import { EnviarConTransportista } from './EnviarConTransportista';
-
-/** Genera la plantilla en el navegador (con BOM para que Excel lea bien tildes y ñ). */
-function descargarPlantilla() {
-  const csv =
-    'Referencia;Nombre;Telefono;Correo;Direccion;Comuna;Region;Bultos;Peso;Monto cobrar;Notas\n' +
-    'PED-001;Juan Pérez;+56912345678;juan@correo.cl;Av. Providencia 1234 depto 501;Providencia;Metropolitana;1;2.5;0;Dejar en conserjería\n';
-  const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'plantilla-pedidos.csv';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export default function Pedidos() {
   const [status, setStatus] = useState('');
@@ -59,6 +45,12 @@ export default function Pedidos() {
           e.preventDefault();
           const fd = new FormData(e.currentTarget);
           const sid = fd.get('shipperId');
+          const f = fd.get('file') as File;
+          // Excel: se convierte a CSV en el navegador antes de subir
+          if (f && /\.xlsx$/i.test(f.name)) {
+            try { fd.set('file', new File([await excelACsv(f)], 'pedidos.csv', { type: 'text/csv' })); }
+            catch (err: any) { setMsg(err.message); return; }
+          }
           try {
             const r = await api(`/orders/import${sid ? `?shipperId=${sid}` : ''}`, { form: fd });
             setMsg(`${r.created} creados, ${r.skipped} repetidos, ${r.errors.length} con error${r.errors.length ? ': ' + r.errors.map((x: any) => `fila ${x.row}`).join(', ') : ''}`);
@@ -66,9 +58,9 @@ export default function Pedidos() {
           } catch (err: any) { setMsg(err.message); }
         }}>
           {!isStore && !isStoreAccount && <select name="shipperId"><option value="">Tienda…</option>{shippers?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
-          <input type="file" name="file" accept=".csv" required />
+          <input type="file" name="file" accept=".xlsx,.csv" required />
           <button>Importar</button>
-          <button type="button" className="secondary" onClick={descargarPlantilla}>Descargar plantilla</button>
+          <button type="button" className="secondary" onClick={() => descargarPlantillaExcel().catch((e) => setMsg(e.message))}>Descargar plantilla Excel</button>
         </form>
         {msg && <p>{msg}</p>}
       </div>

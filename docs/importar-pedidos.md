@@ -1,4 +1,6 @@
-# Importar pedidos por CSV
+# Importar pedidos (Excel o CSV)
+
+Lo más fácil: en Pedidos, "Descargar plantilla Excel", llenarla (una fila por pedido) y subirla con "Importar". También se acepta CSV.
 
 Separador `;` o `,`. Primera fila con encabezados (sin importar mayúsculas ni tildes):
 
