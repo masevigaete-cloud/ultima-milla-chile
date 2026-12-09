@@ -1,14 +1,21 @@
 'use client';
 import { useState } from 'react';
 import { api, clp, getSession, STATUS_LABEL } from '@/lib/api';
-import { formToObject, useApi } from '@/lib/hooks';
+import { formToObject, useApi, useMe } from '@/lib/hooks';
+import { EnviarConTransportista } from './EnviarConTransportista';
 
 export default function Pedidos() {
   const [status, setStatus] = useState('');
   const { data, reload } = useApi<any[]>(`/orders${status ? `?status=${status}` : ''}`);
   const isStore = getSession()?.user.role === 'store';
   const { data: shippers } = useApi<any[]>(isStore ? null : '/company/shippers');
+  // Cuenta de tienda (kind=store) no tiene tiendas clientes: se oculta ese selector.
   const [msg, setMsg] = useState('');
+  const { kind } = useMe();
+  const isStoreAccount = kind === 'store';
+  const [selected, setSelected] = useState<string[]>([]);
+  const [choosing, setChoosing] = useState(false);
+  const selectable = (o: any) => isStoreAccount && ['created', 'ready'].includes(o.status) && !o.carrierTenantId;
 
   return (
     <>
@@ -21,7 +28,7 @@ export default function Pedidos() {
           try { await api('/orders', { body: formToObject(f) }); f.reset(); setMsg('Pedido creado'); reload(); }
           catch (err: any) { setMsg(err.message); }
         }}>
-          {!isStore && (
+          {!isStore && !isStoreAccount && (
             <label>Tienda<select name="shipperId"><option value="">—</option>{shippers?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
           )}
           <label>Destinatario<input name="recipientName" required /></label>
@@ -45,14 +52,24 @@ export default function Pedidos() {
             reload();
           } catch (err: any) { setMsg(err.message); }
         }}>
-          {!isStore && <select name="shipperId"><option value="">Tienda…</option>{shippers?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
+          {!isStore && !isStoreAccount && <select name="shipperId"><option value="">Tienda…</option>{shippers?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
           <input type="file" name="file" accept=".csv" required />
           <button>Importar</button>
           <a href="/plantilla-pedidos.csv">Descargar plantilla</a>
         </form>
         {msg && <p>{msg}</p>}
       </div>
+      {isStoreAccount && choosing && selected.length > 0 && (
+        <EnviarConTransportista orderIds={selected} onClose={() => setChoosing(false)}
+          onDone={(m) => { setMsg(m); setChoosing(false); setSelected([]); reload(); }} />
+      )}
       <div className="card">
+        {isStoreAccount && (
+          <p>
+            <button disabled={!selected.length} onClick={() => setChoosing(true)}>Enviar {selected.length || ''} seleccionado(s)</button>{' '}
+            <span style={{ color: 'var(--muted)' }}>Marca tus pedidos y elige quién los lleva.</span>
+          </p>
+        )}
         <label>Filtrar estado
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">Todos</option>
@@ -60,13 +77,14 @@ export default function Pedidos() {
           </select>
         </label>
         <table>
-          <thead><tr><th>Seguimiento</th><th>Destinatario</th><th>Dirección</th><th>Comuna</th><th>Bultos</th><th>Cobrar</th><th>Origen</th><th>Estado</th></tr></thead>
+          <thead><tr>{isStoreAccount && <th><input type="checkbox" onChange={(e) => setSelected(e.target.checked ? (data ?? []).filter(selectable).map((o) => o.id) : [])} /></th>}<th>Seguimiento</th><th>Destinatario</th><th>Dirección</th><th>Comuna</th><th>Bultos</th><th>Cobrar</th><th>{isStoreAccount ? 'Precio' : 'Origen'}</th><th>Estado</th></tr></thead>
           <tbody>
             {data?.map((o) => (
               <tr key={o.id}>
+                {isStoreAccount && <td>{selectable(o) && <input type="checkbox" checked={selected.includes(o.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, o.id] : selected.filter((x) => x !== o.id))} />}</td>}
                 <td><a href={`/seguimiento/${o.trackingCode}`} target="_blank">{o.trackingCode}</a></td>
                 <td>{o.recipientName}</td><td>{o.address}</td><td>{o.comuna}</td><td>{o.packages}</td>
-                <td>{o.codAmount ? clp(o.codAmount) : ''}</td><td>{o.source}</td>
+                <td>{o.codAmount ? clp(o.codAmount) : ''}</td><td>{isStoreAccount ? (o.quotedPrice ? clp(o.quotedPrice) : '') : o.source}</td>
                 <td><span className="badge">{STATUS_LABEL[o.status]}</span></td>
               </tr>
             ))}

@@ -42,7 +42,7 @@ export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
   return ORDER_TRANSITIONS[from].includes(to);
 }
 
-export const OrderSource = z.enum(['manual', 'csv', 'api', 'shopify', 'mercadolibre', 'woocommerce', 'jumpseller', 'vtex']);
+export const OrderSource = z.enum(['manual', 'csv', 'api', 'shopify', 'mercadolibre', 'woocommerce', 'jumpseller', 'vtex', 'marketplace']);
 export type OrderSource = z.infer<typeof OrderSource>;
 
 export const CreateOrderInput = z.object({

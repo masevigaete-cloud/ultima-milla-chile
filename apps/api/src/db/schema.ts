@@ -24,6 +24,11 @@ export const tenants = pgTable('tenants', {
   direccion: text('direccion'),
   comuna: text('comuna'),
   plan: text('plan').notNull().default('starter'),
+  /** Transportista visible para que las tiendas lo elijan (marketplace). */
+  listed: boolean('listed').notNull().default(false),
+  description: text('description'),
+  contactEmail: text('contact_email'),
+  contactPhone: text('contact_phone'),
   active: boolean('active').notNull().default(true),
   createdAt: createdAt(),
 }, (t) => ({ rutIdx: uniqueIndex('tenants_rut_idx').on(t.rut) }));
@@ -117,6 +122,12 @@ export const orders = pgTable('orders', {
   proofReceiverName: text('proof_receiver_name'),
   proofReceiverRut: text('proof_receiver_rut'),
   failureReason: text('failure_reason'),
+  /** Marketplace: pedido espejo en la otra empresa (tienda <-> transportista). */
+  linkedTenantId: uuid('linked_tenant_id'),
+  linkedOrderId: uuid('linked_order_id'),
+  /** En el pedido de la tienda: transportista elegido y precio cotizado (neto). */
+  carrierTenantId: uuid('carrier_tenant_id'),
+  quotedPrice: integer('quoted_price'),
   createdAt: createdAt(),
 }, (t) => ({
   trackingIdx: uniqueIndex('orders_tracking_idx').on(t.trackingCode),
@@ -217,3 +228,12 @@ export const integrations = pgTable('integrations', {
   active: boolean('active').notNull().default(true),
   createdAt: createdAt(),
 }, (t) => ({ acctIdx: uniqueIndex('integrations_acct_idx').on(t.provider, t.externalAccountId) }));
+
+/** Marketplace: tienda (tenant store) conectada a un transportista (tenant courier). */
+export const connections = pgTable('connections', {
+  storeTenantId: uuid('store_tenant_id').notNull().references(() => tenants.id),
+  courierTenantId: uuid('courier_tenant_id').notNull().references(() => tenants.id),
+  /** Ficha de la tienda dentro del transportista (shippers.id). */
+  shipperId: uuid('shipper_id').notNull(),
+  createdAt: createdAt(),
+}, (t) => ({ pk: primaryKey({ columns: [t.storeTenantId, t.courierTenantId] }) }));

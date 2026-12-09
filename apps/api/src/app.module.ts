@@ -9,6 +9,7 @@ import { DriversController } from './drivers/drivers.controller';
 import { DteController } from './dte/dte.controller';
 import { DteService } from './dte/dte.service';
 import { IntegrationsController } from './integrations/integrations.controller';
+import { MarketplaceController } from './marketplace/marketplace.controller';
 import { OrdersController, TrackingController } from './orders/orders.controller';
 import { OrdersService } from './orders/orders.service';
 import { RoutingController } from './routing/routing.controller';
@@ -25,7 +26,7 @@ import { TenantsController } from './tenants/tenants.controller';
   ],
   controllers: [
     AuthController, TenantsController, OrdersController, TrackingController, DriversController,
-    RoutingController, BillingController, DteController, IntegrationsController,
+    RoutingController, BillingController, DteController, IntegrationsController, MarketplaceController,
   ],
   providers: [OrdersService, DteService, { provide: APP_GUARD, useClass: AuthGuard }],
 })

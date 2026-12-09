@@ -7,7 +7,10 @@ const NAV = [
   ['/', 'Resumen'], ['/pedidos', 'Pedidos'], ['/rutas', 'Rutas'], ['/choferes', 'Choferes'],
   ['/cobro', 'Cobro'], ['/facturacion', 'Facturación SII'], ['/integraciones', 'Integraciones'], ['/empresa', 'Empresa'],
 ];
-const STORE_NAV = ['/', '/pedidos', '/cobro', '/integraciones'];
+/** Usuario de una tienda cliente dentro de un transportista. */
+const STORE_USER_NAV = ['/', '/pedidos', '/cobro', '/integraciones'];
+/** Cuenta propia de tienda: solo lo necesario para enviar. */
+const STORE_TENANT_NAV: [string, string][] = [['/pedidos', 'Envíos'], ['/integraciones', 'Conectar mi tienda'], ['/facturacion', 'Facturación SII'], ['/empresa', 'Mi cuenta']];
 
 export default function PanelLayout({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -22,7 +25,8 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
   }, []);
   if (!session) return null;
 
-  const nav = session.user.role === 'store' ? NAV.filter(([h]) => STORE_NAV.includes(h)) : NAV;
+  const kind = me?.companies?.find((c: any) => c.tenantId === session.user.tenantId)?.kind;
+  const nav = kind === 'store' ? STORE_TENANT_NAV : session.user.role === 'store' ? NAV.filter(([h]) => STORE_USER_NAV.includes(h)) : NAV;
   return (
     <div className="shell">
       <aside className="side">

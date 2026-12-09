@@ -70,6 +70,8 @@ export class OrdersService {
       if (!o) throw new NotFoundException();
       this.assertVisible(u, o);
       if (u.role === 'store' && change.status !== 'cancelled') throw new ForbiddenException();
+      // Pedido de tienda ya entregado a un transportista: su avance lo informa el transportista.
+      if (o.carrierTenantId && change.status !== 'cancelled') throw new ForbiddenException('Este pedido lo actualiza el transportista');
       if (!canTransition(o.status, change.status)) {
         throw new BadRequestException(`No se puede pasar de ${o.status} a ${change.status}`);
       }
@@ -89,6 +91,7 @@ export class OrdersService {
         tenantId: u.tenantId, orderId: id, status: change.status, note: change.note ?? change.failureReason,
         lat: change.lat, lng: change.lng, byUserId: u.userId,
       });
+      await this.syncLinked([updated], change.status, change.note ?? change.failureReason);
       return updated;
     });
   }
@@ -97,6 +100,26 @@ export class OrdersService {
     if (!orderIds.length) return;
     await tx.update(orders).set({ routeId, driverId, status: 'assigned' }).where(inArray(orders.id, orderIds));
     await tx.insert(orderEvents).values(orderIds.map((orderId) => ({ tenantId, orderId, status: 'assigned' as const, byUserId })));
+    const rows = await tx.select({ id: orders.id, linkedTenantId: orders.linkedTenantId, linkedOrderId: orders.linkedOrderId })
+      .from(orders).where(inArray(orders.id, orderIds));
+    await this.syncLinked(rows, 'assigned');
+  }
+
+  /**
+   * Marketplace: replica el estado en el pedido espejo de la otra empresa
+   * (del transportista hacia la tienda, o la cancelación de la tienda hacia el transportista).
+   */
+  async syncLinked(rows: { linkedTenantId: string | null; linkedOrderId: string | null }[], status: OrderStatus, note?: string) {
+    const linked = rows.filter((r) => r.linkedTenantId && r.linkedOrderId);
+    for (const r of linked) {
+      await this.db.forTenant(r.linkedTenantId!, async (tx) => {
+        const [o] = await tx.update(orders).set({
+          status, deliveredAt: status === 'delivered' ? new Date() : undefined,
+          failureReason: status === 'failed' ? note : undefined,
+        }).where(eq(orders.id, r.linkedOrderId!)).returning({ id: orders.id });
+        if (o) await tx.insert(orderEvents).values({ tenantId: r.linkedTenantId!, orderId: o.id, status, note });
+      });
+    }
   }
 
   /** Seguimiento público por código (sin datos sensibles). */

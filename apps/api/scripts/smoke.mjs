@@ -91,5 +91,33 @@ check('webhook Shopify idempotente', wh2.data.created === 0, wh2.data);
 const whBad = await call('POST', '/integrations/shopify/webhook', null, order, { ...hdr, 'X-Shopify-Hmac-Sha256': 'x' });
 check('webhook con firma inválida rechazado', whBad.status === 401);
 
+// Marketplace: una tienda compara y envía con el transportista A
+const pub = await call('PATCH', '/marketplace/listing', ta, { listed: true, description: 'Despacho mismo día en Santiago' });
+check('transportista se publica', pub.data.listed === true, pub.data);
+const carriers = await call('GET', '/marketplace/carriers?comuna=Ñuñoa', ta);
+check('aparece en el listado de transportistas', carriers.data.some((c) => c.name === 'Courier A'), carriers.data);
+const S = await call('POST', '/auth/register', null, { companyName: 'Tienda Sola', companyRut: rut(78000000 + rnd), kind: 'store', name: 'Dueña tienda', email: `s${rnd}@test.cl`, password: 'password123' });
+const ts = S.data.token;
+const so = await call('POST', '/orders', ts, { recipientName: 'Cliente tienda', address: 'Calle 9', comuna: 'Ñuñoa', lat: -33.46, lng: -70.6, packages: 2 });
+const q = await call('POST', '/marketplace/quote', ts, { orderIds: [so.data.id] });
+const qa = q.data.find?.((x) => x.carrierTenantId === A.data.user.tenantId);
+check('tienda cotiza (2500 + 500 bulto extra)', qa?.total === 3000, q.data);
+const disp = await call('POST', '/marketplace/dispatch', ts, { orderIds: [so.data.id], carrierTenantId: A.data.user.tenantId });
+check('tienda envía con un clic', disp.data.sent === 1, disp.data);
+const inA = (await call('GET', '/orders?status=ready', ta)).data.find((o) => o.source === 'marketplace' && o.externalRef === so.data.trackingCode);
+check('el transportista recibe el pedido', !!inA, inA);
+const plan2 = await call('POST', '/routes/plan', ta, { date: today, depot: { lat: -33.44, lng: -70.65 }, driverIds: [drv.data.id], orderIds: [inA.id] });
+const r2 = plan2.data.routes[0];
+await call('POST', `/routes/${r2.id}/start`, td);
+const sView = await call('GET', `/orders/${so.data.id}`, ts);
+check('la tienda ve su pedido en ruta', sView.data.status === 'in_route', sView.data.status);
+const sBad = await call('PATCH', `/orders/${so.data.id}/status`, ts, { status: 'delivered', proofReceiverName: 'x' });
+check('la tienda no puede marcar entregado', sBad.status === 403, sBad);
+await call('PATCH', `/orders/${inA.id}/status`, td, { status: 'delivered', proofReceiverName: 'Pedro' });
+const sDone = await call('GET', `/orders/${so.data.id}`, ts);
+check('la entrega llega a la tienda', sDone.data.status === 'delivered' && sDone.data.carrierTenantId === A.data.user.tenantId, sDone.data);
+const shippersA = await call('GET', '/company/shippers', ta);
+check('la tienda queda como cliente del transportista', shippersA.data.some((x) => x.name === 'Tienda Sola'), shippersA.data);
+
 console.log(failures ? `\n${failures} fallas` : '\nTodo OK');
 process.exit(failures ? 1 : 0);

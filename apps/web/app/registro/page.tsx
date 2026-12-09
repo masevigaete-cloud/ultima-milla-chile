@@ -15,10 +15,14 @@ export default function Registro() {
           window.location.href = '/';
         } catch (err: any) { setError(err.message); }
       }}>
-        <select name="kind" defaultValue="courier">
-          <option value="courier">Empresa de transporte</option>
-          <option value="store">Tienda</option>
-        </select>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <label style={{ flexDirection: 'row', flex: 1, border: '1px solid var(--line)', borderRadius: 8, padding: 10, alignItems: 'center', color: 'var(--ink)' }}>
+            <input type="radio" name="kind" value="store" defaultChecked /> Tengo una tienda y quiero enviar
+          </label>
+          <label style={{ flexDirection: 'row', flex: 1, border: '1px solid var(--line)', borderRadius: 8, padding: 10, alignItems: 'center', color: 'var(--ink)' }}>
+            <input type="radio" name="kind" value="courier" /> Soy empresa de transporte
+          </label>
+        </div>
         <input name="companyName" placeholder="Nombre de la empresa" required />
         <input name="companyRut" placeholder="RUT empresa (76.123.456-7)" required />
         <input name="name" placeholder="Tu nombre" required />

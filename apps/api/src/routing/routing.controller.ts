@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { AuthUser, CurrentUser, Roles, STAFF } from '../common/auth';
 import { ZodPipe } from '../common/zod.pipe';
 import { DbService } from '../db/db.service';
-import { drivers, orders, routes } from '../db/schema';
+import { drivers, orderEvents, orders, routes } from '../db/schema';
 import { OrdersService } from '../orders/orders.service';
 import { planRoutes } from './optimizer';
 
@@ -77,8 +77,14 @@ export class RoutingController {
       const [r] = await tx.select().from(routes).where(eq(routes.id, id));
       if (!r || (u.role === 'driver' && r.driverId !== u.driverId)) throw new NotFoundException();
       await tx.update(routes).set({ status: 'in_progress' }).where(eq(routes.id, id));
-      await tx.update(orders).set({ status: 'in_route' }).where(and(eq(orders.routeId, id), eq(orders.status, 'assigned')));
-      return { ok: true };
+      const started = await tx.update(orders).set({ status: 'in_route' })
+        .where(and(eq(orders.routeId, id), eq(orders.status, 'assigned')))
+        .returning({ id: orders.id, linkedTenantId: orders.linkedTenantId, linkedOrderId: orders.linkedOrderId });
+      if (started.length) {
+        await tx.insert(orderEvents).values(started.map((o) => ({ tenantId: u.tenantId, orderId: o.id, status: 'in_route' as const, byUserId: u.userId })));
+      }
+      await this.orders.syncLinked(started, 'in_route');
+      return { ok: true, started: started.length };
     });
   }
 }

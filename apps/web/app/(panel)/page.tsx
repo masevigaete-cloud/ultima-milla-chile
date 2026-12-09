@@ -1,9 +1,12 @@
 'use client';
 import { STATUS_LABEL } from '@/lib/api';
-import { useApi } from '@/lib/hooks';
+import { useEffect } from 'react';
+import { useApi, useMe } from '@/lib/hooks';
 
 export default function Resumen() {
   const { data: orders } = useApi<any[]>('/orders');
+  const { kind } = useMe();
+  useEffect(() => { if (kind === 'store') window.location.replace('/pedidos'); }, [kind]);
   const counts = (orders ?? []).reduce<Record<string, number>>((a, o) => ({ ...a, [o.status]: (a[o.status] ?? 0) + 1 }), {});
   return (
     <>
