@@ -2,6 +2,8 @@ import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 
 export const API_URL: string = process.env.EXPO_PUBLIC_API_URL ?? (Constants.expoConfig?.extra?.apiUrl as string);
+/** URL del panel web, para los links públicos de seguimiento. */
+export const WEB_URL: string = process.env.EXPO_PUBLIC_WEB_URL ?? (Constants.expoConfig?.extra?.webUrl as string);
 
 export type Role = 'owner' | 'admin' | 'dispatcher' | 'store' | 'driver';
 export interface Session { token: string; user: { userId: string; tenantId: string; role: Role; shipperId?: string | null; driverId?: string | null } }

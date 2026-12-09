@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { FlatList, RefreshControl, Share, Text, View } from 'react-native';
 import { useEffect, useState } from 'react';
-import { currentKind, STATUS_LABEL } from '../../lib/api';
+import { trackingUrl } from '@um/shared';
+import { currentKind, STATUS_LABEL, WEB_URL } from '../../lib/api';
 import { logout } from '../../lib/logout';
 import { Button, Card, s } from '../../lib/ui';
 import { useLoad } from '../../lib/useLoad';
@@ -33,7 +34,7 @@ export default function MisEnvios() {
         renderItem={({ item }) => (
           <Card onPress={() => pending(item)
             ? router.push({ pathname: '/tienda/enviar', params: { ids: item.id } })
-            : Share.share({ message: `Sigue tu pedido: ${item.trackingCode}` })}>
+            : Share.share({ message: `Hola ${item.recipientName.split(' ')[0]}, tu pedido ya está en camino. Síguelo aquí: ${trackingUrl(WEB_URL, item.trackingCode)}` })}>
             <Text style={s.title}>{item.recipientName}</Text>
             <Text>{item.address}, {item.comuna}</Text>
             <Text style={s.badge}>{pending(item) ? 'Toca para elegir transportista' : `${STATUS_LABEL[item.status]} · ${item.trackingCode}`}</Text>

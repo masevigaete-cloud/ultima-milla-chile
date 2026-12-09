@@ -26,7 +26,8 @@
       "expo-notifications"
     ],
     "extra": {
-      "apiUrl": "http://localhost:3001"
+      "apiUrl": "http://localhost:3001",
+      "webUrl": "http://localhost:3000"
     }
   }
 }

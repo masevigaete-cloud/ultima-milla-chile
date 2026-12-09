@@ -2,6 +2,7 @@
 import { STATUS_LABEL } from '@/lib/api';
 import { useEffect } from 'react';
 import { useApi, useMe } from '@/lib/hooks';
+import { PrimerosPasosTransportista } from './PrimerosPasos';
 
 export default function Resumen() {
   const { data: orders } = useApi<any[]>('/orders');
@@ -11,6 +12,7 @@ export default function Resumen() {
   return (
     <>
       <h2>Resumen</h2>
+      {kind === 'courier' && <PrimerosPasosTransportista />}
       <div className="grid">
         {Object.entries(STATUS_LABEL).map(([k, label]) => (
           <div key={k} className="card kpi"><b>{counts[k] ?? 0}</b><span>{label}</span></div>

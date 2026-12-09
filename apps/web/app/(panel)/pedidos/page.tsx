@@ -1,8 +1,10 @@
 'use client';
 import { useState } from 'react';
+import { trackingUrl, whatsappLink } from '@um/shared';
 import { api, clp, getSession, STATUS_LABEL } from '@/lib/api';
 import { formToObject, useApi, useMe } from '@/lib/hooks';
 import { descargarPlantillaExcel, excelACsv } from '@/lib/plantilla';
+import { PrimerosPasosTienda } from '../PrimerosPasos';
 import { EnviarConTransportista } from './EnviarConTransportista';
 
 export default function Pedidos() {
@@ -20,8 +22,9 @@ export default function Pedidos() {
 
   return (
     <>
-      <h2>Pedidos</h2>
-      <div className="card">
+      <h2>{isStoreAccount ? 'Mis envíos' : 'Pedidos'}</h2>
+      {isStoreAccount && <PrimerosPasosTienda pedidos={data} />}
+      <div className="card" id="nuevo">
         <h3>Nuevo pedido</h3>
         <form className="inline" onSubmit={async (e) => {
           e.preventDefault();
@@ -68,7 +71,7 @@ export default function Pedidos() {
         <EnviarConTransportista orderIds={selected} onClose={() => setChoosing(false)}
           onDone={(m) => { setMsg(m); setChoosing(false); setSelected([]); reload(); }} />
       )}
-      <div className="card">
+      <div className="card" id="lista">
         {isStoreAccount && (
           <p>
             <button disabled={!selected.length} onClick={() => setChoosing(true)}>Enviar {selected.length || ''} seleccionado(s)</button>{' '}
@@ -90,7 +93,12 @@ export default function Pedidos() {
                 <td><a href={`/seguimiento/${o.trackingCode}`} target="_blank">{o.trackingCode}</a></td>
                 <td>{o.recipientName}</td><td>{o.address}</td><td>{o.comuna}</td><td>{o.packages}</td>
                 <td>{o.codAmount ? clp(o.codAmount) : ''}</td><td>{isStoreAccount ? (o.quotedPrice ? clp(o.quotedPrice) : '') : o.source}</td>
-                <td><span className="badge">{STATUS_LABEL[o.status]}</span></td>
+                <td><span className="badge">{STATUS_LABEL[o.status]}</span>
+                  {(() => {
+                    const wa = whatsappLink(o.recipientPhone, `Hola ${o.recipientName.split(' ')[0]}, puedes seguir tu pedido aquí: ${trackingUrl(window.location.origin, o.trackingCode)}`);
+                    return wa ? <> <a href={wa} target="_blank" rel="noreferrer" title="Enviar seguimiento por WhatsApp">WhatsApp</a></> : null;
+                  })()}
+                </td>
               </tr>
             ))}
           </tbody>

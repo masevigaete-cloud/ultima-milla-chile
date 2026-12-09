@@ -2,7 +2,8 @@ import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Linking, ScrollView, Text, View } from 'react-native';
-import { api, STATUS_LABEL } from '../../../lib/api';
+import { trackingUrl, whatsappLink } from '@um/shared';
+import { api, STATUS_LABEL, WEB_URL } from '../../../lib/api';
 import { Button, Field, s } from '../../../lib/ui';
 import { useLoad } from '../../../lib/useLoad';
 
@@ -33,6 +34,8 @@ export default function Parada() {
   }
 
   if (!o) return null;
+  const wa = whatsappLink(o.recipientPhone,
+    `Hola ${o.recipientName.split(' ')[0]}, soy el chofer que lleva tu pedido. Voy en camino a ${o.address}. Puedes seguirlo aquí: ${trackingUrl(WEB_URL, o.trackingCode)}`);
   const q = o.lat ? `${o.lat},${o.lng}` : encodeURIComponent(`${o.address}, ${o.comuna}, Chile`);
   const active = o.status === 'in_route';
   return (
@@ -47,6 +50,7 @@ export default function Parada() {
         <View style={{ flex: 1 }}><Button variant="secondary" title="Google Maps" onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${q}`)} /></View>
         {!!o.recipientPhone && <View style={{ flex: 1 }}><Button variant="secondary" title="Llamar" onPress={() => Linking.openURL(`tel:${o.recipientPhone}`)} /></View>}
       </View>
+      {!!wa && active && <Button title="Avisar por WhatsApp que voy en camino" onPress={() => Linking.openURL(wa)} />}
       {!active && o.status === 'assigned' && <Text style={s.muted}>Inicia la ruta para registrar la entrega.</Text>}
       {active && (
         <>
