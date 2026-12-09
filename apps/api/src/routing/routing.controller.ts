@@ -5,6 +5,7 @@ import { AuthUser, CurrentUser, Roles, STAFF } from '../common/auth';
 import { ZodPipe } from '../common/zod.pipe';
 import { DbService } from '../db/db.service';
 import { drivers, orderEvents, orders, routes } from '../db/schema';
+import { MailService } from '../notifications/mail';
 import { OrdersService } from '../orders/orders.service';
 import { planRoutes } from './optimizer';
 
@@ -19,7 +20,7 @@ const PlanInput = z.object({
 
 @Controller('routes')
 export class RoutingController {
-  constructor(private readonly db: DbService, private readonly orders: OrdersService) {}
+  constructor(private readonly db: DbService, private readonly orders: OrdersService, private readonly mail: MailService) {}
 
   @Roles(...STAFF)
   @Get()
@@ -84,6 +85,7 @@ export class RoutingController {
         await tx.insert(orderEvents).values(started.map((o) => ({ tenantId: u.tenantId, orderId: o.id, status: 'in_route' as const, byUserId: u.userId })));
       }
       await this.orders.syncLinked(started, 'in_route');
+      this.mail.notifyRecipients(u.tenantId, started.map((o) => o.id), 'in_route');
       return { ok: true, started: started.length };
     });
   }

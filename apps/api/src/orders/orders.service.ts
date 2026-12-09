@@ -7,6 +7,7 @@ import { Db, DbService } from '../db/db.service';
 import { orderEvents, orderItems, orders } from '../db/schema';
 import { GeocodingService } from '../geo/geocoder';
 import { InventoryService } from '../inventory/inventory';
+import { MailService } from '../notifications/mail';
 
 export function newTrackingCode(): string {
   // 10 caracteres sin ambigüedades (sin 0/O/1/I)
@@ -27,7 +28,7 @@ export interface StatusChange {
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly db: DbService, private readonly geo: GeocodingService, private readonly inv: InventoryService) {}
+  constructor(private readonly db: DbService, private readonly geo: GeocodingService, private readonly inv: InventoryService, private readonly mail: MailService) {}
 
   /** Inserta pedidos (idempotente por tenant+source+externalRef). */
   async createMany(tenantId: string, inputs: CreateOrderInput[], byUserId?: string, tx?: Db) {
@@ -99,6 +100,7 @@ export class OrdersService {
       });
       if (change.status === 'cancelled' || change.status === 'returned') await this.inv.applyOrder(tx, u.tenantId, id, undefined, 1);
       await this.syncLinked([updated], change.status, change.note ?? change.failureReason, updated);
+      this.mail.notifyRecipients(u.tenantId, [id], change.status);
       return updated;
     });
   }
