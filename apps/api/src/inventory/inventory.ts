@@ -7,6 +7,7 @@ import { decryptSecret } from '../common/crypto';
 import { ZodPipe } from '../common/zod.pipe';
 import { Db, DbService } from '../db/db.service';
 import { channelListings, integrations, orderItems, products, stockMovements } from '../db/schema';
+import { MercadoLibreService } from '../integrations/mercadolibre.service';
 import { NotificationsService } from '../notifications/notifications';
 import { planStock, publishableStock } from './stock';
 
@@ -33,12 +34,20 @@ export async function pushStockToChannel(provider: string, account: string, cred
     });
     return r.ok ? null : `WooCommerce ${r.status}`;
   }
+  if (provider === 'jumpseller') {
+    // accessToken = "login:authtoken" (Admin › Config › API de Jumpseller)
+    const [login, authtoken] = creds.accessToken.split(':');
+    const r = await fetch(`https://api.jumpseller.com/v1/products/${externalId}.json?login=${encodeURIComponent(login)}&authtoken=${encodeURIComponent(authtoken ?? '')}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product: { stock: qty } }),
+    });
+    return r.ok ? null : `Jumpseller ${r.status}`;
+  }
   return `Sincronización de stock aún no disponible para ${provider}`;
 }
 
 @Injectable()
 export class InventoryService {
-  constructor(private readonly db: DbService, private readonly notify: NotificationsService) {}
+  constructor(private readonly db: DbService, private readonly notify: NotificationsService, private readonly ml: MercadoLibreService) {}
 
   /** Guarda los productos del pedido y descuenta stock (o lo repone al cancelar). */
   async applyOrder(tx: Db, tenantId: string, orderId: string, items: OrderItemInput[] | undefined, sign: -1 | 1) {
@@ -83,7 +92,9 @@ export class InventoryService {
       .where(inArray(channelListings.productId, productIds)));
     for (const r of rows) {
       const creds = r.creds ? JSON.parse(decryptSecret(r.creds).toString('utf8')) : {};
-      const err = await pushStockToChannel(r.provider, r.account, creds, r.listing.externalId, r.stock).catch((e) => String(e));
+      const err = await (r.provider === 'mercadolibre'
+        ? this.ml.setStock(r.listing.integrationId, r.listing.externalId, publishableStock(r.stock))
+        : pushStockToChannel(r.provider, r.account, creds, r.listing.externalId, r.stock)).catch((e) => String(e));
       await this.db.forTenant(tenantId, (tx) => tx.update(channelListings)
         .set({ lastSyncedStock: err ? r.listing.lastSyncedStock : publishableStock(r.stock), lastSyncError: err })
         .where(eq(channelListings.id, r.listing.id)));

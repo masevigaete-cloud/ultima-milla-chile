@@ -90,6 +90,12 @@ const wh2 = await call('POST', '/integrations/shopify/webhook', null, order, hdr
 check('webhook Shopify idempotente', wh2.data.created === 0, wh2.data);
 const whBad = await call('POST', '/integrations/shopify/webhook', null, order, { ...hdr, 'X-Shopify-Hmac-Sha256': 'x' });
 check('webhook con firma inválida rechazado', whBad.status === 401);
+await call('POST', '/integrations', ta, { provider: 'jumpseller', externalAccountId: `js${rnd}`, shipperId: shipper.data.id, webhookSecret: 'hooks' });
+const jsOrder = JSON.stringify({ order: { id: 77, status: 'Paid', customer: { email: 'c@d.cl' }, shipping_address: { name: 'Pía', surname: 'Rojas', address: 'Irarrázaval 2000', municipality: 'Ñuñoa', region: 'RM' }, products: [] } });
+const js = await call('POST', '/integrations/jumpseller/webhook', null, jsOrder, { 'Jumpseller-Store-Code': `js${rnd}`, 'Jumpseller-Hmac-Sha256': createHmac('sha256', 'hooks').update(jsOrder).digest('base64') });
+check('webhook Jumpseller crea pedido', js.data.created === 1, js.data);
+const mlNote = await call('POST', '/integrations/mercadolibre/notifications', null, { topic: 'shipments', resource: '/shipments/1', user_id: 1 });
+check('notificación Mercado Libre responde 200', mlNote.status === 200);
 
 // Marketplace: una tienda compara y envía con el transportista A
 const pub = await call('PATCH', '/marketplace/listing', ta, { listed: true, description: 'Despacho mismo día en Santiago' });

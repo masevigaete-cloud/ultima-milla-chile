@@ -13,6 +13,8 @@ import { MarketplaceController } from './marketplace/marketplace.controller';
 import { NotificationsController, NotificationsService } from './notifications/notifications';
 import { GeocodingService } from './geo/geocoder';
 import { InventoryController, InventoryService } from './inventory/inventory';
+import { MercadoLibreController } from './integrations/mercadolibre';
+import { MercadoLibreService } from './integrations/mercadolibre.service';
 import { OrdersController, TrackingController } from './orders/orders.controller';
 import { OrdersService } from './orders/orders.service';
 import { RoutingController } from './routing/routing.controller';
@@ -29,8 +31,8 @@ import { TenantsController } from './tenants/tenants.controller';
   ],
   controllers: [
     AuthController, TenantsController, OrdersController, TrackingController, DriversController,
-    RoutingController, BillingController, DteController, IntegrationsController, MarketplaceController, NotificationsController, InventoryController,
+    RoutingController, BillingController, DteController, IntegrationsController, MarketplaceController, NotificationsController, InventoryController, MercadoLibreController,
   ],
-  providers: [OrdersService, DteService, NotificationsService, GeocodingService, InventoryService, { provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [OrdersService, DteService, NotificationsService, GeocodingService, InventoryService, MercadoLibreService, { provide: APP_GUARD, useClass: AuthGuard }],
 })
 export class AppModule {}

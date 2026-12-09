@@ -13,3 +13,8 @@ Estas decisiones se tomaron para avanzar. Cualquiera se puede cambiar.
 9. **Optimización de rutas**: algoritmo propio sin costo (barrido + vecino más cercano + 2-opt, distancia en línea recta). Se puede cambiar a un motor con distancias reales (OSRM/Google) más adelante.
 10. **Stack**: TypeScript en todo (NestJS, Next.js, Expo, PostgreSQL). Hosting no definido.
 11. **Precio que ve la tienda**: las tarifas generales del transportista (las sin tienda asignada) son públicas; si el transportista crea una tarifa para esa tienda, se usa esa. La plataforma aún no cobra comisión por envío (pendiente definir el modelo de ingresos).
+
+## Integraciones (actualizado)
+- **Jumpseller**: webhook "Pedido pagado" firmado con el Hooks token (header `Jumpseller-Hmac-Sha256`). Publicación de stock con `login:authtoken` de la API.
+- **Mercado Libre Flex**: OAuth (auth.mercadolibre.cl) + notificaciones `shipments`/`orders_v2`. Como ML no firma las notificaciones, nunca se usa el cuerpo: se consulta el recurso con el token del vendedor. Requiere registrar la app en developers.mercadolibre.cl y definir `ML_CLIENT_ID`, `ML_CLIENT_SECRET`, `ML_REDIRECT_URI` y `WEB_URL`. Solo envíos `self_service` (Flex) se convierten en pedidos.
+- **Inventario**: los productos se cruzan por SKU (en ML, el `seller_sku`). Para publicar stock se vincula cada producto con su id en el canal (Shopify `inventoryItemId:locationId`, WooCommerce id, Jumpseller id, ML `MLC…`).
