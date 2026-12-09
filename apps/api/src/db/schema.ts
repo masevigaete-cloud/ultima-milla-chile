@@ -237,3 +237,23 @@ export const connections = pgTable('connections', {
   shipperId: uuid('shipper_id').notNull(),
   createdAt: createdAt(),
 }, (t) => ({ pk: primaryKey({ columns: [t.storeTenantId, t.courierTenantId] }) }));
+
+/** Avisos que ve la empresa en el panel (campana) y en la app. */
+export const notifications = pgTable('notifications', {
+  id: id(),
+  tenantId: tenantId(),
+  type: text('type').notNull(),
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+  data: jsonb('data').notNull().default({}),
+  readAt: timestamp('read_at', { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+/** Tokens de push (Expo) de los celulares de cada usuario. */
+export const pushTokens = pgTable('push_tokens', {
+  token: text('token').primaryKey(),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  platform: text('platform'),
+  createdAt: createdAt(),
+});

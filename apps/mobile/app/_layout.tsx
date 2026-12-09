@@ -15,6 +15,7 @@ export default function Layout() {
         <Stack.Screen name="tienda/enviar" options={{ title: 'Elegir transportista' }} />
         <Stack.Screen name="transporte/index" options={{ title: 'Operación' }} />
         <Stack.Screen name="transporte/rutas" options={{ title: 'Rutas de hoy' }} />
+        <Stack.Screen name="transporte/avisos" options={{ title: 'Avisos' }} />
       </Stack>
     </>
   );

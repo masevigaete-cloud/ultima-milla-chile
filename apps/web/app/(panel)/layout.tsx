@@ -16,12 +16,17 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
   const path = usePathname();
   const [session, setS] = useState<Session | null>(null);
   const [me, setMe] = useState<any>(null);
+  const [unread, setUnread] = useState(0);
 
   useEffect(() => {
     const s = getSession();
     if (!s) { window.location.href = '/login'; return; }
     setS(s);
     api('/auth/me').then(setMe).catch(() => undefined);
+    const poll = () => api('/notifications').then((n) => setUnread(n.unread)).catch(() => undefined);
+    poll();
+    const t = setInterval(poll, 30_000);
+    return () => clearInterval(t);
   }, []);
   if (!session) return null;
 
@@ -39,6 +44,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
             {me.companies.map((c: any) => <option key={c.tenantId} value={c.tenantId}>{c.name}</option>)}
           </select>
         )}
+        <a href="/avisos" className={path === '/avisos' ? 'active' : ''}>Avisos{unread ? <span className="badge" style={{ marginLeft: 6, background: '#f5c542', color: '#12302b' }}>{unread}</span> : null}</a>
         {nav.map(([href, label]) => (
           <a key={href} href={href} className={path === href ? 'active' : ''}>{label}</a>
         ))}

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Última Milla",
+    "name": "\u00daltima Milla",
     "slug": "ultima-milla-chile",
     "scheme": "ultimamilla",
     "version": "0.1.0",
@@ -9,14 +9,24 @@
     "ios": {
       "bundleIdentifier": "cl.ultimamilla.app",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Usamos tu ubicación para mostrar tu ruta y avisar a los clientes cuando vas en camino."
+        "NSLocationWhenInUseUsageDescription": "Usamos tu ubicaci\u00f3n para mostrar tu ruta y avisar a los clientes cuando vas en camino."
       }
     },
     "android": {
       "package": "cl.ultimamilla.app",
-      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"]
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ]
     },
-    "plugins": ["expo-router", "expo-secure-store", "expo-location"],
-    "extra": { "apiUrl": "http://localhost:3001" }
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-location",
+      "expo-notifications"
+    ],
+    "extra": {
+      "apiUrl": "http://localhost:3001"
+    }
   }
 }

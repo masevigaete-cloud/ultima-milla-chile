@@ -5,6 +5,7 @@ import { ADMINS, AuthUser, CurrentUser, Roles, STAFF } from '../common/auth';
 import { ZodPipe } from '../common/zod.pipe';
 import { DbService } from '../db/db.service';
 import { connections, orderEvents, orders, rates, shippers, tenants } from '../db/schema';
+import { NotificationsService } from '../notifications/notifications';
 import { newTrackingCode } from '../orders/orders.service';
 import { quoteCarrier, QuoteOrder, rankQuotes } from './quote';
 
@@ -21,7 +22,7 @@ const ListingInput = z.object({
  */
 @Controller('marketplace')
 export class MarketplaceController {
-  constructor(private readonly db: DbService) {}
+  constructor(private readonly db: DbService, private readonly notify: NotificationsService) {}
 
   private async kind(tenantId: string) {
     const [t] = await this.db.system.select().from(tenants).where(eq(tenants.id, tenantId));
@@ -131,6 +132,13 @@ export class MarketplaceController {
       await tx.insert(orderEvents).values(mirrors.map((m) => ({
         tenantId: u.tenantId, orderId: m.linkedOrderId!, status: 'ready' as const, note: `Enviado con ${carrier.name}`, byUserId: u.userId,
       })));
+    });
+    const comunas = [...new Set(mirrors.map((m) => m.comuna))].slice(0, 3).join(', ');
+    await this.notify.notifyTenant(carrier.id, {
+      type: 'marketplace.dispatch',
+      title: `${store.name} te eligió`,
+      body: `${mirrors.length} envío(s) nuevo(s) para ${comunas}${conn.createdAt > new Date(Date.now() - 60_000) ? ' · cliente nuevo' : ''}`,
+      data: { screen: 'pedidos', storeTenantId: u.tenantId, orderIds: mirrors.map((m) => m.id) },
     });
     return { carrier: carrier.name, sent: mirrors.length, notCovered: q.uncovered, total: sendable.reduce((a, o) => a + q.perOrder[o.id], 0) };
   }
