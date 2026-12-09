@@ -1,0 +1,118 @@
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { canTransition, CreateOrderInput, OrderStatus } from '@um/shared';
+import { randomBytes } from 'crypto';
+import { and, desc, eq, inArray, SQL } from 'drizzle-orm';
+import { AuthUser } from '../common/auth';
+import { Db, DbService } from '../db/db.service';
+import { orderEvents, orders } from '../db/schema';
+
+export function newTrackingCode(): string {
+  // 10 caracteres sin ambigüedades (sin 0/O/1/I)
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from(randomBytes(10), (b) => alphabet[b % alphabet.length]).join('');
+}
+
+export interface StatusChange {
+  status: OrderStatus;
+  note?: string;
+  lat?: number;
+  lng?: number;
+  proofPhotoUrl?: string;
+  proofReceiverName?: string;
+  proofReceiverRut?: string;
+  failureReason?: string;
+}
+
+@Injectable()
+export class OrdersService {
+  constructor(private readonly db: DbService) {}
+
+  /** Inserta pedidos (idempotente por tenant+source+externalRef). */
+  async createMany(tenantId: string, inputs: CreateOrderInput[], byUserId?: string, tx?: Db) {
+    const run = async (t: Db) => {
+      if (!inputs.length) return [];
+      const rows = await t.insert(orders)
+        .values(inputs.map((i) => ({ ...i, tenantId, trackingCode: newTrackingCode() })))
+        .onConflictDoNothing()
+        .returning();
+      if (rows.length) {
+        await t.insert(orderEvents).values(rows.map((o) => ({ tenantId, orderId: o.id, status: o.status, byUserId })));
+      }
+      return rows;
+    };
+    return tx ? run(tx) : this.db.forTenant(tenantId, run);
+  }
+
+  list(u: AuthUser, filter: { status?: OrderStatus; routeId?: string; limit?: number }) {
+    return this.db.forTenant(u.tenantId, (tx) => {
+      const conds: SQL[] = [];
+      if (u.role === 'store') conds.push(eq(orders.shipperId, u.shipperId ?? '00000000-0000-0000-0000-000000000000'));
+      if (u.role === 'driver') conds.push(eq(orders.driverId, u.driverId ?? '00000000-0000-0000-0000-000000000000'));
+      if (filter.status) conds.push(eq(orders.status, filter.status));
+      if (filter.routeId) conds.push(eq(orders.routeId, filter.routeId));
+      return tx.select().from(orders).where(and(...conds)).orderBy(desc(orders.createdAt)).limit(Math.min(filter.limit ?? 200, 1000));
+    });
+  }
+
+  async get(u: AuthUser, id: string) {
+    return this.db.forTenant(u.tenantId, async (tx) => {
+      const [o] = await tx.select().from(orders).where(eq(orders.id, id));
+      if (!o) throw new NotFoundException();
+      this.assertVisible(u, o);
+      const events = await tx.select().from(orderEvents).where(eq(orderEvents.orderId, id)).orderBy(orderEvents.createdAt);
+      return { ...o, events };
+    });
+  }
+
+  async changeStatus(u: AuthUser, id: string, change: StatusChange) {
+    return this.db.forTenant(u.tenantId, async (tx) => {
+      const [o] = await tx.select().from(orders).where(eq(orders.id, id));
+      if (!o) throw new NotFoundException();
+      this.assertVisible(u, o);
+      if (u.role === 'store' && change.status !== 'cancelled') throw new ForbiddenException();
+      if (!canTransition(o.status, change.status)) {
+        throw new BadRequestException(`No se puede pasar de ${o.status} a ${change.status}`);
+      }
+      if (change.status === 'delivered' && !change.proofReceiverName && !change.proofPhotoUrl) {
+        throw new BadRequestException('La entrega requiere nombre de quien recibe o foto');
+      }
+      const [updated] = await tx.update(orders).set({
+        status: change.status,
+        deliveredAt: change.status === 'delivered' ? new Date() : undefined,
+        proofPhotoUrl: change.proofPhotoUrl,
+        proofReceiverName: change.proofReceiverName,
+        proofReceiverRut: change.proofReceiverRut,
+        failureReason: change.status === 'failed' ? change.failureReason : undefined,
+        ...(change.status === 'cancelled' || change.status === 'ready' ? { routeId: null, driverId: null } : {}),
+      }).where(eq(orders.id, id)).returning();
+      await tx.insert(orderEvents).values({
+        tenantId: u.tenantId, orderId: id, status: change.status, note: change.note ?? change.failureReason,
+        lat: change.lat, lng: change.lng, byUserId: u.userId,
+      });
+      return updated;
+    });
+  }
+
+  async assign(tx: Db, tenantId: string, orderIds: string[], routeId: string, driverId: string | null, byUserId: string) {
+    if (!orderIds.length) return;
+    await tx.update(orders).set({ routeId, driverId, status: 'assigned' }).where(inArray(orders.id, orderIds));
+    await tx.insert(orderEvents).values(orderIds.map((orderId) => ({ tenantId, orderId, status: 'assigned' as const, byUserId })));
+  }
+
+  /** Seguimiento público por código (sin datos sensibles). */
+  async track(code: string) {
+    const [o] = await this.db.system.select({
+      id: orders.id, trackingCode: orders.trackingCode, status: orders.status, comuna: orders.comuna, deliveredAt: orders.deliveredAt,
+    }).from(orders).where(eq(orders.trackingCode, code.toUpperCase()));
+    if (!o) throw new NotFoundException();
+    const events = await this.db.system.select({ status: orderEvents.status, at: orderEvents.createdAt })
+      .from(orderEvents).where(eq(orderEvents.orderId, o.id)).orderBy(orderEvents.createdAt);
+    const { id: _id, ...pub } = o;
+    return { ...pub, events };
+  }
+
+  private assertVisible(u: AuthUser, o: typeof orders.$inferSelect) {
+    if (u.role === 'store' && o.shipperId !== u.shipperId) throw new NotFoundException();
+    if (u.role === 'driver' && o.driverId !== u.driverId) throw new NotFoundException();
+  }
+}

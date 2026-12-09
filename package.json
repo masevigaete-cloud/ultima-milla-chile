@@ -1,0 +1,13 @@
+{
+  "name": "ultima-milla-chile",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev:api": "pnpm --filter @um/api dev",
+    "dev:web": "pnpm --filter @um/web dev",
+    "dev:mobile": "pnpm --filter @um/mobile start",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "db:up": "docker compose up -d db"
+  }
+}
